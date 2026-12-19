@@ -15,6 +15,13 @@
       "when": 1797695525661,
       "tag": "0001_restrict_profile_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797695647487,
+      "tag": "0002_slider_banners_active_only",
+      "breakpoints": true
     }
   ]
 }
