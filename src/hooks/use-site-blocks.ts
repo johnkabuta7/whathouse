@@ -65,7 +65,10 @@ async function fetchBlocks(onlyActive: boolean): Promise<SiteBlock[]> {
 /** Éléments affichés sur le site (lecture publique). Retombe sur la disposition par défaut. */
 export function useSiteBlocks() {
   const query = useQuery({ queryKey: ['site_blocks', 'active'], queryFn: () => fetchBlocks(true), staleTime: 0 });
-  return { ...query, blocks: query.data ?? DEFAULT_BLOCKS };
+  // Pendant le premier chargement, seules les bannières par défaut s'affichent : les éléments
+  // masqués par l'administrateur n'apparaissent jamais. Hors connexion ou en erreur : disposition par défaut.
+  const fallback = query.isError || query.fetchStatus === 'paused' ? DEFAULT_BLOCKS : DEFAULT_BLOCKS.filter(b => b.type === 'hero');
+  return { ...query, blocks: query.data ?? fallback };
 }
 
 /** Tous les éléments, masqués compris (administrateur). */
@@ -83,7 +86,7 @@ export const heroOf = (blocks: SiteBlock[], zone: 'home_hero' | 'dashboard_hero'
 export function safeHref(raw?: string): { href: string; external: boolean } | null {
   const v = (raw || '').trim();
   if (!v) return null;
-  if (v.startsWith('/') && !v.startsWith('//')) return { href: v, external: false };
+  if (/^\/(?![\/\\])/.test(v)) return { href: v, external: false };
   if (/^https?:\/\//i.test(v)) return { href: v, external: true };
   return null;
 }
