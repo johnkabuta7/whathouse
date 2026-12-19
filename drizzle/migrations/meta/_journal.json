@@ -22,6 +22,13 @@
       "when": 1797695647487,
       "tag": "0002_slider_banners_active_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797696428934,
+      "tag": "0003_admin_only_account_types",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, Home, Users, Building2, Bell, BarChart3, Settings, ShieldCheck, Crown, Search, ChevronDown,
-  ArrowRight, Heart, Handshake, MapPin, Images, Share2, MessageCircle, CalendarDays,
+  ArrowRight, Heart, Handshake, MapPin, Images, Share2, MessageCircle, CalendarDays, FileText,
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -75,9 +75,10 @@ export default function Dashboard() {
   const thisMonth = stats?.monthly?.[stats.monthly.length - 1]?.count || 0;
   const takeCount = stats?.takes || 0;
 
-  const menu = [
+  const menu: { label: string; icon: any; href: string; active?: boolean; badge?: number }[] = [
+    { label: 'Accueil', icon: Home, href: '/' },
     { label: 'Tableau de bord', icon: LayoutDashboard, href: '/tableau-de-bord', active: true },
-    { label: 'Mes annonces', icon: Home, href: '/profil?tab=annonces' },
+    { label: 'Mes annonces', icon: FileText, href: '/profil?tab=annonces' },
     { label: 'Mes groupes', icon: Users, href: '/contacts' },
     { label: 'Mes demandes', icon: Building2, href: '/offre-immo' },
     { label: 'Notifications', icon: Bell, href: '/affaires?tab=tableau&sub=notifs', badge: takeCount },

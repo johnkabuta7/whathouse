@@ -215,7 +215,7 @@ export function Layout() {
   return (
     <div className="wh-desktop-blue min-h-[100dvh] bg-background flex flex-col overflow-x-hidden">
       <InstallBanner />
-      {pathname !== '/tableau-de-bord' && <DesktopHeader />}
+      {pathname !== '/tableau-de-bord' && !pathname.startsWith('/admin') && <DesktopHeader />}
       <main className={`flex-1 bg-background ${padBottom}`}>
         <Outlet />
       </main>
