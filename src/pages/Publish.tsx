@@ -7,7 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { useAuth } from '@/contexts/AuthContext';
-import { useMyGroups, useCreateMultiGroupListing, uploadListingImage } from '@/hooks/use-data';
+import { useMyGroups, useCreateMultiGroupListing, uploadListingImage, useCities } from '@/hooks/use-data';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 
 export default function Publish() {
@@ -19,6 +20,8 @@ export default function Publish() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
+  const [cityId, setCityId] = useState('');
+  const { data: cities } = useCities();
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
@@ -101,6 +104,7 @@ export default function Publish() {
         title: title.trim(),
         description: finalDescription,
         images: urls,
+        city_id: cityId || null,
       }, {
         onSuccess: (res) => {
           setProgress(95);
@@ -155,6 +159,20 @@ export default function Publish() {
           <Input id="ad-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Ex : Parcelle à vendre à Lemba Salongo" className="rounded-full text-sm h-10" required />
         </div>
         <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Description complète *" className="rounded-xl text-sm resize-y min-h-[140px]" rows={6} required />
+
+        <div className="space-y-1.5">
+          <label htmlFor="ad-city" className="text-xs font-semibold text-foreground">Ville</label>
+          <Select value={cityId} onValueChange={setCityId}>
+            <SelectTrigger id="ad-city" className="rounded-full text-sm h-10">
+              <SelectValue placeholder="Choisir la ville du bien" />
+            </SelectTrigger>
+            <SelectContent>
+              {(cities || []).map((c: any) => (
+                <SelectItem key={c.id} value={c.id}>{c.name}{c.province && c.province !== c.name ? ` — ${c.province}` : ''}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <div className="space-y-2">
           <p className="text-xs font-semibold text-foreground">Photos ({previews.length}) *  •  Prix</p>

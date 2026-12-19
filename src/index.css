@@ -175,3 +175,23 @@
 
 /* iOS safe area for fixed bottom nav */
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Navy + warm tokens (tableau de bord, accueil grand écran) */
+@layer base {
+  :root {
+    --navy: 222 55% 14%;
+    --navy-foreground: 0 0% 100%;
+    --warm: 24 95% 53%;
+  }
+}
+
+/* Grand écran : accent bleu (le téléphone garde la couleur du thème) */
+@media (min-width: 1024px) {
+  .wh-desktop-blue {
+    --primary: 217 90% 51%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 217 90% 51%;
+    --accent-foreground: 0 0% 100%;
+    --ring: 217 90% 51%;
+  }
+}

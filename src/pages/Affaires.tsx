@@ -98,6 +98,12 @@ export default function Affaires() {
   type SubTab = 'stats' | 'notifs' | 'ongoing';
   const [subTab, setSubTab] = useState<SubTab>(['stats','notifs','ongoing'].includes(initialSub) ? initialSub : 'stats');
   const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = searchParams.get('tab') as Tab | null;
+    const s = searchParams.get('sub') as SubTab | null;
+    if (t) setTab(t);
+    if (s && ['stats','notifs','ongoing'].includes(s)) setSubTab(s);
+  }, [searchParams]);
   const [cardTitle, setCardTitle] = useState('Agent immobilier');
   const [cardAgency, setCardAgency] = useState('Immobilier de Luxe');
 

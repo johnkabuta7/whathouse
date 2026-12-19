@@ -53,7 +53,13 @@ export default function Login() {
       }
       const ok = await loginWithPhone(phone, password);
       if (ok) { navigate('/', { replace: true }); return; }
-      toast({ title: 'Erreur', description: 'Numéro non reconnu ou compte inexistant', variant: 'destructive' });
+      toast({
+        title: 'Connexion impossible',
+        description: navigator.onLine
+          ? 'Numéro ou mot de passe incorrect. Vérifiez le préfixe pays et réessayez, ou connectez-vous avec votre email.'
+          : 'Pas de connexion internet. Vérifiez votre réseau puis réessayez.',
+        variant: 'destructive',
+      });
     } else if (mode === 'login_email') {
       if (!email.trim() || !password) {
         toast({ title: 'Champs manquants', description: 'Email et mot de passe requis', variant: 'destructive' });

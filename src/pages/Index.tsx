@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Users, Search, Phone, MessageSquare, Bell, Download, MoreVertical, UserPlus, Settings, Share2, X, PenSquare, MapPin, Zap, RefreshCw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { useZwandakoLeads, leadTitle, leadCity, leadPrice, leadTxType } from '@/hooks/use-zwandako-leads';
 import { getHomeGroupIds } from '@/hooks/use-home-groups';
+import { useFeaturedProperties, useConseils } from '@/hooks/use-zwandako-content';
+import { useIsDesktop } from '@/hooks/use-desktop';
+import { HomeDesktop } from '@/components/home/HomeDesktop';
 
 
 function normPhone(p: string): string {
@@ -55,8 +58,9 @@ function useOnlineContacts() {
   });
 }
 
-function useNewSignupsCount() {
+function useNewSignupsCount(enabled: boolean) {
   return useQuery({
+    enabled,
     queryKey: ['new_signups_count'],
     queryFn: async () => {
       // New = profile created in the last 7 days
@@ -71,7 +75,7 @@ function useNewSignupsCount() {
   });
 }
 
-function SliderBanner() {
+function SliderBanner({ className }: { className?: string }) {
   const { data: banners } = useSliderBanners();
   const [current, setCurrent] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -101,7 +105,7 @@ function SliderBanner() {
   return (
     <div
       data-no-swipe
-      className="relative w-full h-[100px] lg:h-[260px] lg:rounded-2xl lg:mt-3 lg:mb-2 overflow-hidden touch-pan-y"
+      className={className || 'relative w-full h-[100px] lg:h-[260px] lg:rounded-2xl lg:mt-3 lg:mb-2 overflow-hidden touch-pan-y'}
       onTouchStart={e => setTouchStart(e.touches[0].clientX)}
       onTouchEnd={e => handleTouchEnd(e.changedTouches[0].clientX)}
     >
@@ -124,22 +128,6 @@ function SliderBanner() {
   );
 }
 
-function useFeaturedProperties() {
-  return useQuery({
-    queryKey: ['wp_featured_properties'],
-    queryFn: async () => {
-      try {
-        const res = await fetch('https://zwandako.com/wp-json/wp/v2/properties?_embed&per_page=10&orderby=date&order=desc');
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      } catch {
-        return [];
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-}
 
 function useSearchProperties(search: string) {
   return useQuery({
@@ -206,20 +194,6 @@ function FeaturedProperties() {
   );
 }
 
-function useConseils() {
-  return useQuery({
-    queryKey: ['zwandako_conseils'],
-    queryFn: async () => {
-      try {
-        const res = await fetch('https://zwandako.com/wp-json/wp/v2/posts?_embed&per_page=15&categories=840&orderby=date&order=desc');
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-      } catch { return []; }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-}
 
 function useFeaturedListings() {
   return useQuery({
@@ -427,7 +401,12 @@ export default function Index() {
   const { data: allGroups } = useAllGroups();
   const { data: requestCounts } = useMyGroupJoinRequestCounts();
   const { data: unreadCounts } = useUnreadCounts();
-  const { data: newSignups } = useNewSignupsCount();
+  const { data: newSignups } = useNewSignupsCount(!!isAdmin);
+  const isDesktop = useIsDesktop();
+  const [searchParams] = useSearchParams();
+  const qParam = searchParams.get('q') || '';
+  // Grand écran : la recherche vient de la barre du haut (?q=...)
+  useEffect(() => { setSearch(qParam); }, [qParam]);
   const [selectedContact, setSelectedContact] = useState<any>(null);
 
 
@@ -470,6 +449,122 @@ export default function Index() {
     const t = setTimeout(() => setSlowLoad(true), 5000);
     return () => clearTimeout(t);
   }, [isLoading]);
+
+  const contactModal = selectedContact ? (
+        <div className="fixed inset-0 bg-foreground/50 z-50 flex items-center justify-center p-4" onClick={() => setSelectedContact(null)}>
+          <div className="bg-card rounded-2xl p-6 w-full max-w-xs text-center animate-slide-up" onClick={e => e.stopPropagation()}>
+            <div className="h-24 w-24 rounded-full mx-auto bg-primary/10 flex items-center justify-center overflow-hidden mb-3">
+              {selectedContact.avatar_url ? <img src={selectedContact.avatar_url} className="h-full w-full object-cover" /> :
+                <span className="text-2xl font-bold text-primary">{`${selectedContact.first_name?.[0] || ''}${selectedContact.last_name?.[0] || ''}`}</span>}
+            </div>
+            <h3 className="text-lg font-bold text-foreground">{`${selectedContact.first_name} ${selectedContact.last_name}`.trim()}</h3>
+            {selectedContact.phone && <p className="text-sm text-muted-foreground">{selectedContact.phone}</p>}
+            <div className="flex gap-3 mt-4">
+              {selectedContact.phone && (
+                <>
+                  <a href={`tel:${selectedContact.phone}`} className="flex-1 flex flex-col items-center gap-1 py-3 rounded-xl bg-success text-success-foreground">
+                    <Phone className="h-5 w-5" /><span className="text-xs font-medium">Appeler</span>
+                  </a>
+                  <a href={`https://wa.me/${selectedContact.phone.replace(/[^0-9+]/g, '')}`} target="_blank" rel="noopener noreferrer"
+                    className="flex-1 flex flex-col items-center gap-1 py-3 rounded-xl bg-success text-success-foreground">
+                    <MessageSquare className="h-5 w-5" /><span className="text-xs font-medium">Message</span>
+                  </a>
+                </>
+              )}
+            </div>
+            <button onClick={() => setSelectedContact(null)} className="mt-3 text-sm text-muted-foreground">Fermer</button>
+          </div>
+        </div>
+  ) : null;
+  const searchNode = isSearching ? (() => {
+        const groupItems = (searchResults || []).map((g: any) => ({
+          kind: 'group' as const,
+          id: `g-${g.id}`,
+          date: new Date(g.updated_at || g.created_at || 0).getTime(),
+          data: g,
+        }));
+        const wpItems = (zwandakoResults || []).map((p: any) => ({
+          kind: 'wp' as const,
+          id: `w-${p.id}`,
+          date: new Date(p.date || p.modified || 0).getTime(),
+          data: p,
+        }));
+        const merged = [...groupItems, ...wpItems].sort((a, b) => b.date - a.date);
+        if (merged.length === 0) {
+          return (
+            <div className="text-center py-16 px-4">
+              <MessageSquare className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
+              <p className="text-sm font-medium text-muted-foreground">Aucun résultat</p>
+              <p className="text-xs text-muted-foreground mt-1">Essayez d'autres mots-clés</p>
+            </div>
+          );
+        }
+        return (
+          <div className="px-4 space-y-2 pb-4">
+            {merged.map(item => {
+              if (item.kind === 'group') {
+                const g = item.data;
+                const dateStr = new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+                return (
+                  <a key={item.id} href={`/group/${g.id}`} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
+                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-primary/10 shrink-0 flex items-center justify-center">
+                      {g.image_url ? <img src={g.image_url} alt={g.name} className="h-full w-full object-cover" /> : <Users className="h-5 w-5 text-primary" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{g.name}</p>
+                      <div className="flex items-center justify-between mt-1">
+                        <p className="text-[10px] text-primary font-bold">Groupe →</p>
+                        <p className="text-[10px] text-muted-foreground">{dateStr}</p>
+                      </div>
+                    </div>
+                  </a>
+                );
+              }
+              const p = item.data;
+              const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
+              const title = p.title?.rendered?.replace(/<[^>]+>/g, '') || 'Propriété';
+              const dateStr = new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+              return (
+                <a key={item.id} href={p.link} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
+                  <div className="h-14 w-14 rounded-lg overflow-hidden bg-muted shrink-0">
+                    {img && <img src={img} alt={title} className="h-full w-full object-cover" loading="lazy" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{title}</p>
+                    <div className="flex items-center justify-between mt-1">
+                      <p className="text-[10px] text-primary font-bold">Zwandako →</p>
+                      <p className="text-[10px] text-muted-foreground">{dateStr}</p>
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        );
+  })() : null;
+
+  if (isDesktop) {
+    return (
+      <>
+        <HomeDesktop
+          signedIn={!!user}
+          contacts={contacts || []}
+          groups={filteredMy}
+          groupsLoading={isLoading}
+          unreadCounts={unreadCounts || {}}
+          requestCounts={requestCounts?.byGroup || {}}
+          onSelectContact={setSelectedContact}
+          isSearching={isSearching}
+          searchNode={searchNode}
+          slider={<SliderBanner className="relative w-full h-[150px] overflow-hidden" />}
+          vedette={<EnVedette />}
+        />
+        {contactModal}
+      </>
+    );
+  }
 
   if (isLoading && !slowLoad) {
     return (
@@ -618,33 +713,7 @@ export default function Index() {
       {/* Featured listings from admins */}
       {!isSearching && <EnVedette />}
 
-      {/* Contact modal */}
-      {selectedContact && (
-        <div className="fixed inset-0 bg-foreground/50 z-50 flex items-center justify-center p-4" onClick={() => setSelectedContact(null)}>
-          <div className="bg-card rounded-2xl p-6 w-full max-w-xs text-center animate-slide-up" onClick={e => e.stopPropagation()}>
-            <div className="h-24 w-24 rounded-full mx-auto bg-primary/10 flex items-center justify-center overflow-hidden mb-3">
-              {selectedContact.avatar_url ? <img src={selectedContact.avatar_url} className="h-full w-full object-cover" /> :
-                <span className="text-2xl font-bold text-primary">{`${selectedContact.first_name?.[0] || ''}${selectedContact.last_name?.[0] || ''}`}</span>}
-            </div>
-            <h3 className="text-lg font-bold text-foreground">{`${selectedContact.first_name} ${selectedContact.last_name}`.trim()}</h3>
-            {selectedContact.phone && <p className="text-sm text-muted-foreground">{selectedContact.phone}</p>}
-            <div className="flex gap-3 mt-4">
-              {selectedContact.phone && (
-                <>
-                  <a href={`tel:${selectedContact.phone}`} className="flex-1 flex flex-col items-center gap-1 py-3 rounded-xl bg-success text-success-foreground">
-                    <Phone className="h-5 w-5" /><span className="text-xs font-medium">Appeler</span>
-                  </a>
-                  <a href={`https://wa.me/${selectedContact.phone.replace(/[^0-9+]/g, '')}`} target="_blank" rel="noopener noreferrer"
-                    className="flex-1 flex flex-col items-center gap-1 py-3 rounded-xl bg-success text-success-foreground">
-                    <MessageSquare className="h-5 w-5" /><span className="text-xs font-medium">Message</span>
-                  </a>
-                </>
-              )}
-            </div>
-            <button onClick={() => setSelectedContact(null)} className="mt-3 text-sm text-muted-foreground">Fermer</button>
-          </div>
-        </div>
-      )}
+      {contactModal}
 
       {/* Post Immobilier — live client requests from Zwandako */}
       {!isSearching && <PostImmobilierCarousel />}
@@ -659,74 +728,7 @@ export default function Index() {
       {isSearching && <p className="px-4 py-2 text-xs font-semibold text-muted-foreground">Résultats de recherche</p>}
 
       {/* Merged search results: groups + Zwandako properties, sorted by most recent */}
-      {isSearching ? (() => {
-        const groupItems = (searchResults || []).map((g: any) => ({
-          kind: 'group' as const,
-          id: `g-${g.id}`,
-          date: new Date(g.updated_at || g.created_at || 0).getTime(),
-          data: g,
-        }));
-        const wpItems = (zwandakoResults || []).map((p: any) => ({
-          kind: 'wp' as const,
-          id: `w-${p.id}`,
-          date: new Date(p.date || p.modified || 0).getTime(),
-          data: p,
-        }));
-        const merged = [...groupItems, ...wpItems].sort((a, b) => b.date - a.date);
-        if (merged.length === 0) {
-          return (
-            <div className="text-center py-16 px-4">
-              <MessageSquare className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-              <p className="text-sm font-medium text-muted-foreground">Aucun résultat</p>
-              <p className="text-xs text-muted-foreground mt-1">Essayez d'autres mots-clés</p>
-            </div>
-          );
-        }
-        return (
-          <div className="px-4 space-y-2 pb-4">
-            {merged.map(item => {
-              if (item.kind === 'group') {
-                const g = item.data;
-                const dateStr = new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-                return (
-                  <a key={item.id} href={`/group/${g.id}`} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
-                    <div className="h-14 w-14 rounded-lg overflow-hidden bg-primary/10 shrink-0 flex items-center justify-center">
-                      {g.image_url ? <img src={g.image_url} alt={g.name} className="h-full w-full object-cover" /> : <Users className="h-5 w-5 text-primary" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{g.name}</p>
-                      <div className="flex items-center justify-between mt-1">
-                        <p className="text-[10px] text-primary font-bold">Groupe →</p>
-                        <p className="text-[10px] text-muted-foreground">{dateStr}</p>
-                      </div>
-                    </div>
-                  </a>
-                );
-              }
-              const p = item.data;
-              const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
-              const title = p.title?.rendered?.replace(/<[^>]+>/g, '') || 'Propriété';
-              const dateStr = new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
-              return (
-                <a key={item.id} href={p.link} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
-                  <div className="h-14 w-14 rounded-lg overflow-hidden bg-muted shrink-0">
-                    {img && <img src={img} alt={title} className="h-full w-full object-cover" loading="lazy" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{title}</p>
-                    <div className="flex items-center justify-between mt-1">
-                      <p className="text-[10px] text-primary font-bold">Zwandako →</p>
-                      <p className="text-[10px] text-muted-foreground">{dateStr}</p>
-                    </div>
-                  </div>
-                </a>
-              );
-            })}
-          </div>
-        );
-      })() : (
+      {isSearching ? searchNode : (
         <>
           {/* Group list */}
           {(!displayGroups || displayGroups.length === 0) ? (

@@ -29,6 +29,8 @@ import CollaborationRequest from "./pages/CollaborationRequest";
 import CollaborationInbox from "./pages/CollaborationInbox";
 import AdminDashboard from "./pages/AdminDashboard";
 import Affaires from "./pages/Affaires";
+import Dashboard from "./pages/Dashboard";
+import Onboarding from "./pages/Onboarding";
 
 
 const queryClient = new QueryClient({
@@ -95,11 +97,13 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/onboarding" element={<Onboarding />} />
       {/* Routes publiques (navigation, recherche, slider, propriétés Zwandako) */}
       <Route element={<Layout />}>
         <Route path="/" element={<Index />} />
         <Route path="/contacts" element={<Contacts />} />
         <Route path="/affaires" element={<ProtectedRoute><Affaires /></ProtectedRoute>} />
+        <Route path="/tableau-de-bord" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/offre-immo" element={<OffreImmo />} />
         <Route path="/profil" element={<Profil />} />
         <Route path="/contact/:userId" element={<ContactDetail />} />

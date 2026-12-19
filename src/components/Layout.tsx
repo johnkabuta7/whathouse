@@ -2,6 +2,7 @@ import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Share2, UserPlus } from 'lucide-react';
 import { BottomNav } from './BottomNav';
+import { DesktopHeader } from './DesktopHeader';
 import { InstallBanner } from './InstallBanner';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,7 +35,7 @@ export function Layout() {
   };
   const isGroupPage = pathname.startsWith('/group/');
   const isFloating = themeStyle === 'mocha' || themeStyle === 'nature';
-  const padBottom = isGroupPage ? '' : isFloating ? 'pb-32' : 'pb-24';
+  const padBottom = isGroupPage ? '' : `${isFloating ? 'pb-32' : 'pb-24'} lg:pb-0`;
 
   const swipeIdx = SWIPE_ROUTES.indexOf(pathname);
   const isSwipeRoute = swipeIdx !== -1;
@@ -149,8 +150,9 @@ export function Layout() {
   if (isSwipeRoute) {
     const translateX = `calc(${-swipeIdx * 100}% + ${dragX}px)`;
     return (
-      <div className="h-[100dvh] bg-background flex flex-col overflow-hidden">
+      <div className="wh-desktop-blue h-[100dvh] bg-background flex flex-col overflow-hidden">
         <InstallBanner />
+        <DesktopHeader />
         <div className={`flex-1 min-h-0 ${padBottom} relative overflow-hidden`}>
           <div
             className="flex h-full w-full"
@@ -189,8 +191,7 @@ export function Layout() {
             onClick={(e) => { if (!requireAuth(e)) return; }}
             title="Partager une annonce"
             aria-label="Partager une annonce"
-            className="fixed right-4 lg:right-8 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:scale-105 active:scale-95 transition"
-            style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+            className="fixed right-4 lg:right-8 bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:scale-105 active:scale-95 transition"
           >
             <Share2 className="h-6 w-6" />
           </Link>
@@ -200,8 +201,7 @@ export function Layout() {
             onClick={(e) => { if (!requireAuth(e)) return; navigate('/create-group'); }}
             title="Créer un groupe"
             aria-label="Créer un groupe"
-            className="fixed right-4 lg:right-8 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition"
-            style={{ bottom: 'calc(6rem + env(safe-area-inset-bottom))' }}
+            className="fixed right-4 lg:right-8 bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-8 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition"
           >
             <UserPlus className="h-6 w-6" />
           </button>
@@ -213,8 +213,9 @@ export function Layout() {
 
   // Non-swipe routes: render the matched route as usual via Outlet.
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col overflow-x-hidden">
+    <div className="wh-desktop-blue min-h-[100dvh] bg-background flex flex-col overflow-x-hidden">
       <InstallBanner />
+      {pathname !== '/tableau-de-bord' && <DesktopHeader />}
       <main className={`flex-1 bg-background ${padBottom}`}>
         <Outlet />
       </main>

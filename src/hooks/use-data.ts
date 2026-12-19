@@ -131,8 +131,10 @@ export function useMyGroups() {
 }
 
 export function useAllGroups() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ['all_groups'],
+    enabled: !!user,
+    queryKey: ['all_groups', user?.id],
     queryFn: async () => {
       const { data, error } = await (supabase as any).rpc('list_discoverable_groups');
       if (error) throw error;
@@ -157,6 +159,7 @@ export function normalizeSearch(s: string): string {
 }
 
 export function useSearchGroups(search: string) {
+  const { user } = useAuth();
   return useQuery({
     queryKey: ['search_groups', search],
     queryFn: async () => {
@@ -169,7 +172,19 @@ export function useSearchGroups(search: string) {
         normalizeSearch(g.description || '').includes(q)
       ).slice(0, 30);
     },
-    enabled: search.trim().length >= 2,
+    enabled: !!user && search.trim().length >= 2,
+  });
+}
+
+export function useCities() {
+  return useQuery({
+    queryKey: ['cities'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('cities').select('id, name, province').order('name');
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 60 * 60 * 1000,
   });
 }
 
@@ -542,6 +557,7 @@ export function useCreateMultiGroupListing() {
       description: string;
       images: string[];
       zwandako_url?: string;
+      city_id?: string | null;
     }) => {
       if (!input.description.trim()) throw new Error('La description est obligatoire.');
       if (!input.images?.length) throw new Error('Ajoutez au moins une image.');
@@ -563,6 +579,7 @@ export function useCreateMultiGroupListing() {
         title: input.title,
         description: input.description,
         images: input.images,
+        city_id: input.city_id || null,
         zwandako_url: zwandakoUrl,
         wp_post_id: wpPostId,
         wp_media_ids: wpMediaIds,

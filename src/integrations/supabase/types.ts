@@ -58,6 +58,28 @@ export type Database = {
         }
         Relationships: []
       }
+      cities: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          province: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          province?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          province?: string
+        }
+        Relationships: []
+      }
       collaboration_requests: {
         Row: {
           created_at: string
@@ -343,6 +365,7 @@ export type Database = {
       }
       listings: {
         Row: {
+          city_id: string | null
           created_at: string
           description: string
           group_id: string
@@ -358,6 +381,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          city_id?: string | null
           created_at?: string
           description?: string
           group_id: string
@@ -372,6 +396,7 @@ export type Database = {
           zwandako_url?: string | null
         }
         Update: {
+          city_id?: string | null
           created_at?: string
           description?: string
           group_id?: string
@@ -386,6 +411,13 @@ export type Database = {
           zwandako_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "listings_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "listings_group_id_fkey"
             columns: ["group_id"]
@@ -651,6 +683,7 @@ export type Database = {
           visibility_stars: number
         }[]
       }
+      my_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       normalize_phone_tail: { Args: { _phone: string }; Returns: string }
     }
     Enums: {
