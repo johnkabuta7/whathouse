@@ -70,7 +70,7 @@ export default function Login() {
       if (ok) { navigate('/', { replace: true }); return; }
       toast({
         title: 'Connexion impossible',
-        description: 'Email ou mot de passe incorrect. Si vous avez un compte zwandako.com, vérifiez vos identifiants.',
+        description: 'Email ou mot de passe incorrect. Vérifiez vos identifiants puis réessayez.',
         variant: 'destructive',
       });
     } else {
@@ -95,6 +95,9 @@ export default function Login() {
       if (result.reason === 'duplicate') {
         toast({ title: 'Numéro déjà inscrit', description: 'Un compte existe déjà. Veuillez vous connecter.', variant: 'destructive' });
         setMode('login_phone');
+      } else if (result.reason === 'duplicate_email') {
+        toast({ title: 'Email déjà inscrit', description: 'Un compte existe déjà avec cet email. Veuillez vous connecter.', variant: 'destructive' });
+        setMode('login_email');
       } else {
         toast({ title: 'Erreur', description: 'Impossible de créer le compte. Réessayez.', variant: 'destructive' });
       }
@@ -178,7 +181,7 @@ export default function Login() {
 
             {mode === 'login_email' && (
               <p className="text-[11px] text-muted-foreground mb-3 leading-tight">
-                Connectez-vous avec votre email et mot de passe <span className="font-semibold text-primary">zwandako.com</span> à WhatHouse — vos publications iront dans votre compte zwandako existant.
+                Connectez-vous avec l'email et le mot de passe de votre compte WhatHouse. Les comptes <span className="font-semibold text-primary">zwandako.com</span> existants fonctionnent aussi.
               </p>
             )}
 
@@ -241,7 +244,7 @@ export default function Login() {
                           <Input type={passwordType} value={password} onChange={e => setPassword(e.target.value)} placeholder="6 caractères minimum" className="rounded-xl pr-10" autoComplete="new-password" required minLength={6} />
                           {passwordToggle}
                         </div>
-                        <p className="text-[10px] text-muted-foreground mt-1">Ce même email et mot de passe créent votre compte zwandako.com automatiquement.</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">Vous pourrez ensuite vous connecter avec votre email ou votre numéro de téléphone.</p>
                       </div>
                     </>
                   )}

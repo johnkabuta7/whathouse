@@ -627,67 +627,49 @@ Deno.serve(async (req) => {
     }
 
     if (action === "signup_mirror") {
+      // WhatHouse account creation is independent from zwandako.com: the
+      // Zwandako author is created later, on first publication (ensureWpActor).
       const email = (payload?.email || "").trim().toLowerCase();
       const password = (payload?.password || "").trim();
       const firstName = (payload?.first_name || "").trim();
       const lastName = (payload?.last_name || "").trim();
       const phone = normalizePhone(payload?.phone || "");
       if (!isValidEmail(email) || password.length < 6 || !firstName || !lastName || !phone) {
-        return jsonResponse({ ok: false, error: "invalid signup payload" }, 400);
+        return jsonResponse({ ok: false, error: "invalid signup payload", reason: "invalid" }, 400);
       }
 
-      const existingByEmail = await lookupExistingWpUserByEmail(email).catch(() => null);
-      if (existingByEmail?.id) {
-        return jsonResponse({ ok: false, error: "duplicate", reason: "duplicate" }, 409);
+      const { data: phoneOwner } = await supabase
+        .from("profiles").select("user_id").eq("phone", phone).limit(1).maybeSingle();
+      if (phoneOwner?.user_id) {
+        return jsonResponse({ ok: false, error: "duplicate", reason: "duplicate_phone" }, 409);
+      }
+      const existingAuth = await findAuthUserByEmail(supabase, email);
+      if (existingAuth?.id) {
+        return jsonResponse({ ok: false, error: "duplicate", reason: "duplicate_email" }, 409);
       }
 
-      const username = buildWpUsername(phone);
-      const existingByUsername = await lookupExistingWpUser(username).catch(() => null);
-      if (existingByUsername?.id) {
-        return jsonResponse({ ok: false, error: "duplicate", reason: "duplicate" }, 409);
-      }
-
-      const fullName = `${firstName} ${lastName}`.trim();
-      const { res, json, text } = await fetchWpJson(`/users`, {
-        method: "POST",
-        headers: {
-          Authorization: adminAuthHeader(),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username,
-          email,
-          password,
-          name: fullName,
-          first_name: firstName,
-          last_name: lastName,
-          roles: ["author"],
-          meta: {
-            phone,
-            fave_author_phone: phone,
-            fave_author_whatsapp: phone,
-          },
-        }),
-      });
-      if (!res.ok || !json?.id) {
-        const code = wpErrorCode(text);
-        const isDuplicate = res.status === 400 && /existing_user|exists|already/i.test(`${code} ${text}`);
-        return jsonResponse({ ok: false, error: isDuplicate ? "duplicate" : "wp_user_create_failed", reason: isDuplicate ? "duplicate" : "unknown", details: text }, isDuplicate ? 409 : 500);
-      }
-
-      let appPassword: string | null = null;
-      try { appPassword = await createWpApplicationPassword(json.id); } catch (e) { console.warn("WP app-password after signup failed:", e); }
-      const authUser = await mirrorAuthUserFromWp(supabase, {
+      const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email,
         password,
-        firstName,
-        lastName,
-        phone,
-        wpUserId: json.id,
-        wpAppPassword: appPassword,
+        email_confirm: true,
+        user_metadata: { first_name: firstName, last_name: lastName, phone },
       });
+      if (createError || !created?.user) {
+        const msg = createError?.message || "unknown";
+        const dup = /already|registered|exists/i.test(msg);
+        console.error("signup createUser failed:", msg);
+        return jsonResponse({ ok: false, error: dup ? "duplicate" : "create_failed", reason: dup ? "duplicate_email" : "unknown", details: msg }, dup ? 409 : 500);
+      }
+      const { error: profileError } = await supabase.from("profiles").upsert({
+        user_id: created.user.id,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        email,
+      }, { onConflict: "user_id" });
+      if (profileError) console.error("signup profile upsert failed:", profileError.message);
 
-      return jsonResponse({ ok: true, auth_user_id: authUser.id, wp_user_id: json.id, username });
+      return jsonResponse({ ok: true, auth_user_id: created.user.id });
     }
 
     if (action === "phone_login_check") {
@@ -695,35 +677,55 @@ Deno.serve(async (req) => {
       const password = (payload?.password || "").trim();
       if (!phone || !password) return jsonResponse({ ok: false, error: "phone and password required" }, 400);
 
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("user_id, first_name, last_name, phone, email, wp_user_id")
         .eq("phone", phone)
+        .limit(1)
         .maybeSingle();
-      if (profileError || !profile?.email) {
-        return jsonResponse({ ok: false, error: "no account with this phone" }, 401);
+      if (!profile?.user_id) {
+        return jsonResponse({ ok: false, error: "invalid credentials" }, 401);
+      }
+      // The sign-in email is the auth account's email (the profile copy can be empty).
+      const { data: authData } = await supabase.auth.admin.getUserById(profile.user_id);
+      const email = String(authData?.user?.email || profile.email || "").trim().toLowerCase();
+      if (!email) return jsonResponse({ ok: false, error: "invalid credentials" }, 401);
+
+      const signIn = async () => {
+        const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { data } = await anon.auth.signInWithPassword({ email, password });
+        return data?.session || null;
+      };
+
+      // 1. WhatHouse password — no Zwandako involved.
+      let session = await signIn();
+
+      // 2. Older accounts that only know their zwandako.com password.
+      if (!session) {
+        try {
+          const check = await validateWpPassword(email, password);
+          if (check.ok) {
+            const wpUser = profile.wp_user_id ? { id: profile.wp_user_id } : await lookupExistingWpUserByEmail(email).catch(() => null);
+            if (wpUser?.id) {
+              await mirrorAuthUserFromWp(supabase, {
+                email,
+                password,
+                firstName: profile.first_name || "",
+                lastName: profile.last_name || "",
+                phone,
+                wpUserId: wpUser.id,
+                wpAppPassword: (await getWpAppPassword(supabase, profile.user_id)) || null,
+              });
+              session = await signIn();
+            }
+          }
+        } catch (e) {
+          console.warn("phone login zwandako fallback failed:", e);
+        }
       }
 
-      const email = String(profile.email).trim().toLowerCase();
-      const check = await validateWpPassword(email, password);
-      if (!check.ok) {
-        return jsonResponse({ ok: false, error: "invalid credentials", details: `jwt-auth status=${check.status}` }, 401);
-      }
-      const wpUser = profile.wp_user_id ? { id: profile.wp_user_id } : await lookupExistingWpUserByEmail(email).catch(() => null);
-      if (!wpUser?.id) return jsonResponse({ ok: false, error: "wp account not found" }, 401);
-
-      const wpAppPassword = await getWpAppPassword(supabase, profile.user_id);
-      await mirrorAuthUserFromWp(supabase, {
-        email,
-        password,
-        firstName: profile.first_name || "",
-        lastName: profile.last_name || "",
-        phone,
-        wpUserId: wpUser.id,
-        wpAppPassword: wpAppPassword || null,
-      });
-
-      return jsonResponse({ ok: true, email });
+      if (!session) return jsonResponse({ ok: false, error: "invalid credentials" }, 401);
+      return jsonResponse({ ok: true, access_token: session.access_token, refresh_token: session.refresh_token });
     }
 
     if (action === "wp_login_check") {

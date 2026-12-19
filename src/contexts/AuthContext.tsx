@@ -18,7 +18,7 @@ interface AuthUser {
   profile: Profile | null;
 }
 
-type SignupResult = { ok: boolean; reason?: 'duplicate' | 'unknown' };
+type SignupResult = { ok: boolean; reason?: 'duplicate' | 'duplicate_email' | 'unknown' };
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -179,11 +179,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: phoneData, error: phoneError } = await supabase.functions.invoke('wp-proxy', {
       body: { action: 'phone_login_check', payload: { phone: normalized, password } },
     });
-    if (phoneError || !phoneData?.ok || !phoneData?.email) return false;
-    const loginEmail = String(phoneData.email).trim().toLowerCase();
-    const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
+    if (phoneError || !phoneData?.ok || !phoneData?.access_token || !phoneData?.refresh_token) return false;
+    const { data, error } = await supabase.auth.setSession({
+      access_token: phoneData.access_token,
+      refresh_token: phoneData.refresh_token,
+    });
     if (error || !data.user) return false;
-    await upsertProfile({ userId: data.user.id, phone: normalized, email: loginEmail });
     myTokenRef.current = await claimActiveSession(data.user.id);
     return true;
   };
@@ -250,7 +251,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (mirrorError || !mirrorData?.ok) {
-      if (mirrorData?.reason === 'duplicate' || mirrorData?.error === 'duplicate') return { ok: false, reason: 'duplicate' };
+      // A non-2xx answer carries its JSON body on the error's response.
+      let body: any = mirrorData;
+      if (!body && (mirrorError as any)?.context?.json) {
+        try { body = await (mirrorError as any).context.json(); } catch { body = null; }
+      }
+      if (body?.reason === 'duplicate_email') return { ok: false, reason: 'duplicate_email' };
+      if (body?.reason === 'duplicate_phone' || body?.error === 'duplicate') return { ok: false, reason: 'duplicate' };
       return { ok: false, reason: 'unknown' };
     }
 
