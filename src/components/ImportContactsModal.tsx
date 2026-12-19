@@ -87,7 +87,7 @@ export function ImportContactsModal({ open, onClose }: { open: boolean; onClose:
     if (cleaned.length === 0) { toast({ title: 'Aucun numéro détecté', variant: 'destructive' }); return; }
 
     const phones = Array.from(new Set(cleaned.map(c => c.phone)));
-    const { data: profiles } = await supabase.from('profiles').select('user_id, first_name, last_name, phone').in('phone', phones);
+    const { data: profiles } = await (supabase as any).rpc('find_profiles_by_phones', { _phones: phones });
     const byPhone = new Map<string, any>();
     (profiles || []).forEach((p: any) => p.phone && byPhone.set(normalizePhone(p.phone), p));
 

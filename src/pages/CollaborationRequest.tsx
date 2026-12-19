@@ -26,12 +26,9 @@ export default function CollaborationRequest() {
   const { data: profiles, isLoading } = useQuery({
     queryKey: ['all_profiles_for_collab'],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, first_name, last_name, avatar_url, phone')
-        .order('created_at', { ascending: false })
-        .limit(1000);
-      return (data || []).filter(p => p.user_id !== user?.id);
+      // Annuaire des agents : nom et photo uniquement (le numéro reste privé).
+      const { data } = await (supabase as any).rpc('list_agent_directory');
+      return ((data || []) as any[]).filter(p => p.user_id !== user?.id);
     },
     enabled: !!user,
   });
@@ -62,8 +59,8 @@ export default function CollaborationRequest() {
     );
     const pb = phoneBook || new Set();
     return [...list].sort((a, b) => {
-      const ap = pb.has(normPhone(a.phone || '')) ? 0 : 1;
-      const bp = pb.has(normPhone(b.phone || '')) ? 0 : 1;
+      const ap = a.in_my_contacts || pb.has(normPhone(a.phone || '')) ? 0 : 1;
+      const bp = b.in_my_contacts || pb.has(normPhone(b.phone || '')) ? 0 : 1;
       return ap - bp;
     });
   }, [profiles, phoneBook, q]);

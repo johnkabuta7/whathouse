@@ -646,6 +646,16 @@ export type Database = {
         Returns: boolean
       }
       delete_group_cascade: { Args: { _group_id: string }; Returns: undefined }
+      find_profiles_by_phones: {
+        Args: { _phones: string[] }
+        Returns: {
+          avatar_url: string
+          first_name: string
+          last_name: string
+          phone: string
+          user_id: string
+        }[]
+      }
       get_listing_like_counts: {
         Args: { _listing_ids: string[] }
         Returns: {
@@ -670,6 +680,16 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
+      list_agent_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          first_name: string
+          in_my_contacts: boolean
+          last_name: string
+          user_id: string
+        }[]
+      }
       list_discoverable_groups: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -685,6 +705,10 @@ export type Database = {
       }
       my_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       normalize_phone_tail: { Args: { _phone: string }; Returns: string }
+      visible_profile_user_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
     }
     Enums: {
       [_ in never]: never
