@@ -46,6 +46,7 @@ type MatchItem = {
   _score: number;
 };
 
+import { MyListingsPanel } from '@/components/profile/MyListingsPanel';
 const STORAGE_KEY = 'wh_search_requests';
 const TAKEN_KEY = 'wh_taken_listings';
 
@@ -95,14 +96,14 @@ export default function Affaires() {
   const [clientPhone, setClientPhone] = useState('');
   const [description, setDescription] = useState('');
   const [matches, setMatches] = useState<MatchItem[]>([]);
-  type SubTab = 'stats' | 'notifs' | 'ongoing';
-  const [subTab, setSubTab] = useState<SubTab>(['stats','notifs','ongoing'].includes(initialSub) ? initialSub : 'stats');
+  type SubTab = 'stats' | 'annonces' | 'notifs' | 'ongoing';
+  const [subTab, setSubTab] = useState<SubTab>(['stats','annonces','notifs','ongoing'].includes(initialSub) ? initialSub : 'stats');
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const t = searchParams.get('tab') as Tab | null;
     const s = searchParams.get('sub') as SubTab | null;
     if (t) setTab(t);
-    if (s && ['stats','notifs','ongoing'].includes(s)) setSubTab(s);
+    if (s && ['stats','annonces','notifs','ongoing'].includes(s)) setSubTab(s);
   }, [searchParams]);
   const [cardTitle, setCardTitle] = useState('Agent immobilier');
   const [cardAgency, setCardAgency] = useState('Immobilier de Luxe');
@@ -339,6 +340,7 @@ export default function Affaires() {
             <div className="flex mb-3 relative overflow-x-auto no-scrollbar">
               {([
                 { key: 'stats', label: 'Statistiques' },
+                { key: 'annonces', label: 'Mes annonces' },
                 { key: 'notifs', label: 'Notifications & Activité' },
                 { key: 'ongoing', label: 'En cours' },
               ] as { key: SubTab; label: string }[]).map(s => (
@@ -361,6 +363,8 @@ export default function Affaires() {
                 <StatCard icon={<Briefcase className="h-5 w-5" />} value={activeRequests.length} label="Recherches actives" />
               </div>
             )}
+
+            {subTab === 'annonces' && <MyListingsPanel />}
 
             {subTab === 'notifs' && (
               (!takeNotifs || takeNotifs.length === 0) ? (

@@ -541,6 +541,43 @@ export type Database = {
         }
         Relationships: []
       }
+      site_blocks: {
+        Row: {
+          active: boolean
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          sort_order: number
+          title: string
+          type: string
+          updated_at: string
+          zone: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          config?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          sort_order?: number
+          title?: string
+          type: string
+          updated_at?: string
+          zone: string
+        }
+        Update: {
+          active?: boolean
+          config?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          sort_order?: number
+          title?: string
+          type?: string
+          updated_at?: string
+          zone?: string
+        }
+        Relationships: []
+      }
       slider_banners: {
         Row: {
           active: boolean
@@ -701,6 +738,16 @@ export type Database = {
           name: string
           updated_at: string
           visibility_stars: number
+        }[]
+      }
+      list_promoted_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          description: string
+          id: string
+          image_url: string
+          member_count: number
+          name: string
         }[]
       }
       my_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json }

@@ -29,6 +29,13 @@
       "when": 1797696428934,
       "tag": "0003_admin_only_account_types",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797701000471,
+      "tag": "0004_site_blocks_home_layout",
+      "breakpoints": true
     }
   ]
 }

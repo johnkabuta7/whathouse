@@ -9,6 +9,8 @@ import { useFeaturedProperties, useConseils } from '@/hooks/use-zwandako-content
 import { useZwandakoLeads, leadTitle, leadCity } from '@/hooks/use-zwandako-leads';
 import { WhathouseLogo } from '@/components/DesktopHeader';
 import heroAsset from '@/assets/home-hero.jpg.asset.json';
+import { useSiteBlocks, blocksOf, heroOf, safeHref, usePromotedGroups, type SiteBlock } from '@/hooks/use-site-blocks';
+import { cn } from '@/lib/utils';
 
 type Props = {
   signedIn: boolean;
@@ -52,17 +54,17 @@ function SectionTitle({ icon, title, linkLabel, href, external }: { icon?: React
   );
 }
 
-function ZwandakoGrid() {
+function ZwandakoGrid({ compact }: { compact?: boolean }) {
   const { data: properties, isLoading } = useFeaturedProperties();
   if (isLoading) {
-    return <div className="grid grid-cols-3 gap-5">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[270px] rounded-none" />)}</div>;
+    return <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-3')}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[270px] rounded-none" />)}</div>;
   }
   if (!properties || properties.length === 0) {
     return <p className="text-sm text-muted-foreground py-6">Les annonces Zwandako ne sont pas disponibles pour le moment.</p>;
   }
   return (
-    <div className="grid grid-cols-2 xl:grid-cols-3 gap-5">
-      {properties.slice(0, 6).map((p: any) => {
+    <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-2 xl:grid-cols-3')}>
+      {properties.slice(0, compact ? 3 : 6).map((p: any) => {
         const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
         const title = strip(p.title?.rendered) || 'Propriété';
         const author = p._embedded?.author?.[0]?.name || p.author_name || 'Auteur Zwandako';
@@ -103,17 +105,17 @@ function ZwandakoGrid() {
   );
 }
 
-function PostsGrid() {
+function PostsGrid({ compact }: { compact?: boolean }) {
   const { data: posts, isLoading } = useConseils();
   if (isLoading) {
-    return <div className="grid grid-cols-3 gap-5">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] rounded-none" />)}</div>;
+    return <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-3')}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] rounded-none" />)}</div>;
   }
   if (!posts || posts.length === 0) {
     return <p className="text-sm text-muted-foreground py-6">Les conseils immobiliers ne sont pas disponibles pour le moment.</p>;
   }
   return (
-    <div className="grid grid-cols-2 xl:grid-cols-3 gap-5">
-      {posts.slice(0, 6).map((p: any) => {
+    <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-2 xl:grid-cols-3')}>
+      {posts.slice(0, compact ? 3 : 6).map((p: any) => {
         const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
         const title = strip(p.title?.rendered);
         const excerpt = strip(p.excerpt?.rendered);
@@ -134,6 +136,178 @@ function PostsGrid() {
       })}
     </div>
   );
+}
+
+function SmartLink({ to, className, children }: { to?: string; className?: string; children: ReactNode }) {
+  const link = safeHref(to);
+  if (!link) return <div className={className}>{children}</div>;
+  return link.external
+    ? <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+    : <Link to={link.href} className={className}>{children}</Link>;
+}
+
+function PromotedGroups({ ids, signedIn, wide }: { ids: string[]; signedIn: boolean; wide: boolean }) {
+  const { data, isLoading } = usePromotedGroups(signedIn);
+  if (!signedIn) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        <Link to="/login" className="font-semibold text-primary hover:underline">Connectez-vous</Link> pour découvrir ces groupes.
+      </p>
+    );
+  }
+  if (isLoading) return <div className="space-y-3">{[1, 2].map(i => <Skeleton key={i} className="h-[62px] rounded-lg" />)}</div>;
+  const groups = (data || []).filter(g => ids.includes(g.id));
+  if (groups.length === 0) return <p className="text-sm text-muted-foreground">Aucun groupe à afficher pour le moment.</p>;
+  return (
+    <ul className={cn('grid gap-x-6', wide ? 'grid-cols-2' : 'grid-cols-1 divide-y divide-border')}>
+      {groups.map(g => (
+        <li key={g.id}>
+          <Link to={`/group/${g.id}`} className="flex items-center gap-4 py-2.5 hover:bg-muted/50 transition-colors">
+            <span className="h-[58px] w-[72px] rounded-lg bg-primary/10 overflow-hidden flex items-center justify-center shrink-0">
+              {g.image_url ? <img src={g.image_url} alt={g.name} loading="lazy" className="h-full w-full object-cover" /> : <Users className="h-6 w-6 text-primary" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-navy dark:text-foreground truncate">{g.name}</span>
+              <span className="block text-[13px] text-muted-foreground truncate">{g.description || 'Groupe immobilier'}</span>
+              <span className="block text-[12px] font-semibold text-primary mt-0.5">{g.member_count} membre{g.member_count > 1 ? 's' : ''}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const boxCls = 'bg-card rounded-2xl shadow-md';
+
+/** Un élément coché par l'administrateur, rendu dans la colonne large (3) ou étroite (4). */
+function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: Props }) {
+  const pad = wide ? 'p-6' : 'p-5';
+  const { signedIn, contacts, groups, groupsLoading, unreadCounts, requestCounts, onSelectContact } = p;
+  switch (b.type) {
+    case 'zwandako':
+      return (
+        <section className={cn(boxCls, pad)}>
+          <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title={b.title || 'À la une sur Zwandako'} linkLabel={wide ? 'Voir toutes les annonces' : 'Tout voir'} href="https://zwandako.com" external />
+          <ZwandakoGrid compact={!wide} />
+        </section>
+      );
+    case 'vedette':
+      return <div className={cn(boxCls, 'empty:hidden [&>div]:px-3')}>{p.vedette}</div>;
+    case 'conseils':
+      return (
+        <section className={cn(boxCls, pad)}>
+          <SectionTitle icon={<Megaphone className="h-6 w-6" />} title={b.title || 'Post immobilier'} linkLabel={wide ? 'Voir tous les conseils' : 'Tout voir'} href="https://zwandako.com/conseil-sur-limmobilier-en-rdc/" external />
+          <PostsGrid compact={!wide} />
+        </section>
+      );
+    case 'slider':
+      return <div className="rounded-2xl shadow-md overflow-hidden empty:hidden">{p.slider}</div>;
+    case 'groupes_choisis':
+      return (
+        <section className={cn(boxCls, pad)}>
+          <SectionTitle icon={<Users className="h-6 w-6" />} title={b.title || 'Groupes à découvrir'} />
+          <PromotedGroups ids={Array.isArray(b.config?.group_ids) ? b.config.group_ids : []} signedIn={signedIn} wide={wide} />
+        </section>
+      );
+    case 'image':
+      if (!b.config?.image_url) return null;
+      return (
+        <SmartLink to={b.config.link_url} className="block rounded-2xl shadow-md overflow-hidden bg-card">
+          <img src={b.config.image_url} alt={b.title || 'Publicité'} loading="lazy" className="w-full h-auto block" />
+        </SmartLink>
+      );
+    case 'annonce': {
+      const link = safeHref(b.config?.link_url);
+      return (
+        <section className={cn(boxCls, 'overflow-hidden', wide && b.config?.image_url ? 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : '')}>
+          {b.config?.image_url && <img src={b.config.image_url} alt="" loading="lazy" className={cn('w-full object-cover', wide ? 'h-full min-h-[200px]' : 'h-[180px]')} />}
+          <div className={cn(pad, 'flex flex-col items-start gap-2')}>
+            <span className="text-[11px] font-semibold bg-primary/10 text-primary px-2 py-0.5">Annonce</span>
+            <h2 className="text-[19px] font-bold text-navy dark:text-foreground leading-snug">{b.title}</h2>
+            {b.config?.text && <p className="text-[14px] leading-relaxed text-muted-foreground whitespace-pre-line">{b.config.text}</p>}
+            {link && (
+              <SmartLink to={link.href} className="mt-2 h-10 px-5 rounded-lg bg-primary text-primary-foreground text-[14px] font-semibold flex items-center gap-2 hover:opacity-90 transition">
+                {b.config?.button_label || 'En savoir plus'}<ArrowRight className="h-4 w-4" />
+              </SmartLink>
+            )}
+          </div>
+        </section>
+      );
+    }
+    case 'groupes_actifs':
+      return (
+        <section className={cn(boxCls, pad)}>
+          <SectionTitle icon={<Users className="h-6 w-6" />} title={b.title || 'Groupes actifs'} linkLabel="Voir tous les groupes" href="/contacts" />
+          {!signedIn ? (
+            <p className="text-sm text-muted-foreground pb-4">
+              <Link to="/login" className="font-semibold text-primary hover:underline">Connectez-vous</Link> pour voir vos groupes et leurs nouvelles annonces.
+            </p>
+          ) : groupsLoading ? (
+            <div className="space-y-3 pb-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[62px] rounded-lg" />)}</div>
+          ) : groups.length === 0 ? (
+            <p className="text-sm text-muted-foreground pb-4">
+              Aucune nouvelle annonce dans vos groupes. Ajoutez un groupe à l'accueil depuis le menu Groupes pour le garder ici.
+            </p>
+          ) : (
+            <ul className={cn('mb-3', wide ? 'grid grid-cols-2 gap-x-6' : 'divide-y divide-border')}>
+              {groups.map((g: any) => {
+                const unread = unreadCounts[g.id] || 0;
+                const req = requestCounts[g.id] || 0;
+                return (
+                  <li key={g.id}>
+                    <Link to={`/group/${g.id}`} className="flex items-center gap-4 py-2.5 hover:bg-muted/50 transition-colors">
+                      <span className="h-[58px] w-[72px] rounded-lg bg-primary/10 overflow-hidden flex items-center justify-center shrink-0">
+                        {g.image_url ? <img src={g.image_url} alt={g.name} className="h-full w-full object-cover" /> : <Users className="h-6 w-6 text-primary" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-bold text-navy dark:text-foreground truncate">{g.name}</span>
+                        <span className="block text-[13px] text-muted-foreground truncate">{g.description || 'Groupe immobilier'}</span>
+                        {(unread > 0 || req > 0) && (
+                          <span className="block text-[12px] font-semibold text-primary mt-0.5">
+                            {[unread > 0 && `${unread} nouvelle${unread > 1 ? 's' : ''} annonce${unread > 1 ? 's' : ''}`, req > 0 && `${req} demande${req > 1 ? 's' : ''}`].filter(Boolean).join(' • ')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[12px] font-semibold text-success bg-success/15 px-2 py-0.5 rounded-md shrink-0">Actif</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link to="/create-group" className="h-10 rounded-lg bg-primary/10 text-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary/20 transition">
+            <Plus className="h-5 w-5" />Créer un nouveau groupe
+          </Link>
+        </section>
+      );
+    case 'contacts':
+      if (contacts.length === 0) return null;
+      return (
+        <section className={cn(boxCls, pad)}>
+          <SectionTitle icon={<UserPlus className="h-6 w-6" />} title={b.title || 'Mes contacts'} linkLabel="Répertoire" href="/contacts" />
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+            {contacts.slice(0, 30).map(c => {
+              const name = `${c.first_name} ${c.last_name}`.trim() || '?';
+              return (
+                <button key={c.user_id} onClick={() => onSelectContact(c)} className="flex flex-col items-center gap-1 shrink-0">
+                  <span className="relative">
+                    <span className={`h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden ring-2 ${c.online ? 'ring-success' : 'ring-border'}`}>
+                      {c.avatar_url ? <img src={c.avatar_url} alt={name} className="h-full w-full object-cover" /> : <span className="text-sm font-bold text-primary">{name[0]}</span>}
+                    </span>
+                    {c.online && <span title="En ligne" className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-success border-2 border-card" />}
+                  </span>
+                  <span className="text-[11px] font-medium max-w-[60px] truncate text-foreground">{c.first_name || '?'}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      );
+    default:
+      return null;
+  }
 }
 
 function HeroCards({ signedIn, contacts }: { signedIn: boolean; contacts: any[] }) {
@@ -208,24 +382,28 @@ function HeroCards({ signedIn, contacts }: { signedIn: boolean; contacts: any[] 
 
 /** Accueil plein écran : Colonne 2 (bannière), actions, Colonne 3 (annonces) et Colonne 4 (groupes). */
 export function HomeDesktop(props: Props) {
-  const { signedIn, contacts, groups, groupsLoading, unreadCounts, requestCounts, onSelectContact, isSearching, searchNode, slider, vedette } = props;
+  const { signedIn, contacts, isSearching, searchNode } = props;
+  const { blocks } = useSiteBlocks();
+  const hero = heroOf(blocks, 'home_hero');
+  const col3 = blocksOf(blocks, 'home_col3');
+  const col4 = blocksOf(blocks, 'home_col4');
 
   return (
     <div className="min-h-full bg-background animate-fade-in" data-no-swipe>
       {/* Colonne 2 — bannière */}
       <section className="relative h-[340px] overflow-hidden">
-        <img src={heroAsset.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={hero.config?.image_url || heroAsset.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/75 to-transparent w-[62%]" />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />
         <div className="relative mx-auto max-w-[1680px] h-full px-9">
           <div className="pl-12 pt-8 max-w-[640px]">
-            <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-tight text-navy dark:text-foreground">Whathouse</h1>
+            <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-tight text-navy dark:text-foreground">{hero.title}</h1>
             <p className="mt-2 text-[34px] leading-[1.2] font-bold text-navy dark:text-foreground">
-              Connectez, collaborez, partagez pour aller <span className="text-primary">plus loin ensemble.</span>
+              {hero.config?.tagline} <span className="text-primary">{hero.config?.highlight}</span>
             </p>
-            <p className="mt-3 text-[17px] leading-snug text-navy/90 dark:text-foreground/80">
-              La plateforme qui rassemble les professionnels de l'immobilier pour créer des groupes, partager des annonces et développer votre réseau.
-            </p>
+            {hero.config?.text && (
+              <p className="mt-3 text-[17px] leading-snug text-navy/90 dark:text-foreground/80">{hero.config.text}</p>
+            )}
             <div className="mt-5 flex items-center gap-7">
               <Link to="/create-group" className="h-12 px-6 rounded-xl bg-primary text-primary-foreground text-[15px] font-semibold flex items-center gap-3 shadow-lg hover:opacity-90 transition">
                 <Users className="h-5 w-5" />Créer un groupe<ArrowRight className="h-4 w-4" />
@@ -263,89 +441,13 @@ export function HomeDesktop(props: Props) {
                 {searchNode}
               </section>
             ) : (
-              <>
-                <section className="bg-card rounded-2xl shadow-md p-6">
-                  <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title="À la une sur Zwandako" linkLabel="Voir toutes les annonces" href="https://zwandako.com" external />
-                  <ZwandakoGrid />
-                </section>
-                <div className="bg-card rounded-2xl shadow-md empty:hidden [&>div]:px-3">{vedette}</div>
-                <section className="bg-card rounded-2xl shadow-md p-6">
-                  <SectionTitle icon={<Megaphone className="h-6 w-6" />} title="Post immobilier" linkLabel="Voir tous les conseils" href="https://zwandako.com/conseil-sur-limmobilier-en-rdc/" external />
-                  <PostsGrid />
-                </section>
-              </>
+              col3.map(b => <Block key={b.id} b={b} wide p={props} />)
             )}
           </div>
 
-          {/* Colonne 4 */}
-          <aside className="space-y-4">
-            <section className="bg-card rounded-2xl shadow-md p-5">
-              <SectionTitle icon={<Users className="h-6 w-6" />} title="Groupes actifs" linkLabel="Voir tous les groupes" href="/contacts" />
-              {!signedIn ? (
-                <p className="text-sm text-muted-foreground pb-4">
-                  <Link to="/login" className="font-semibold text-primary hover:underline">Connectez-vous</Link> pour voir vos groupes et leurs nouvelles annonces.
-                </p>
-              ) : groupsLoading ? (
-                <div className="space-y-3 pb-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[62px] rounded-lg" />)}</div>
-              ) : groups.length === 0 ? (
-                <p className="text-sm text-muted-foreground pb-4">
-                  Aucune nouvelle annonce dans vos groupes. Ajoutez un groupe à l'accueil depuis le menu Groupes pour le garder ici.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border mb-3">
-                  {groups.map((g: any) => {
-                    const unread = unreadCounts[g.id] || 0;
-                    const req = requestCounts[g.id] || 0;
-                    return (
-                      <li key={g.id}>
-                        <Link to={`/group/${g.id}`} className="flex items-center gap-4 py-2.5 hover:bg-muted/50 transition-colors">
-                          <span className="h-[58px] w-[72px] rounded-lg bg-primary/10 overflow-hidden flex items-center justify-center shrink-0">
-                            {g.image_url ? <img src={g.image_url} alt={g.name} className="h-full w-full object-cover" /> : <Users className="h-6 w-6 text-primary" />}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-bold text-navy dark:text-foreground truncate">{g.name}</span>
-                            <span className="block text-[13px] text-muted-foreground truncate">{g.description || 'Groupe immobilier'}</span>
-                            {(unread > 0 || req > 0) && (
-                              <span className="block text-[12px] font-semibold text-primary mt-0.5">
-                                {[unread > 0 && `${unread} nouvelle${unread > 1 ? 's' : ''} annonce${unread > 1 ? 's' : ''}`, req > 0 && `${req} demande${req > 1 ? 's' : ''}`].filter(Boolean).join(' • ')}
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-[12px] font-semibold text-success bg-success/15 px-2 py-0.5 rounded-md shrink-0">Actif</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <Link to="/create-group" className="h-10 rounded-lg bg-primary/10 text-primary text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-primary/20 transition">
-                <Plus className="h-5 w-5" />Créer un nouveau groupe
-              </Link>
-            </section>
-
-            {contacts.length > 0 && (
-              <section className="bg-card rounded-2xl shadow-md p-5">
-                <SectionTitle icon={<UserPlus className="h-6 w-6" />} title="Mes contacts" linkLabel="Répertoire" href="/contacts" />
-                <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-                  {contacts.slice(0, 30).map(c => {
-                    const name = `${c.first_name} ${c.last_name}`.trim() || '?';
-                    return (
-                      <button key={c.user_id} onClick={() => onSelectContact(c)} className="flex flex-col items-center gap-1 shrink-0">
-                        <span className="relative">
-                          <span className={`h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden ring-2 ${c.online ? 'ring-success' : 'ring-border'}`}>
-                            {c.avatar_url ? <img src={c.avatar_url} alt={name} className="h-full w-full object-cover" /> : <span className="text-sm font-bold text-primary">{name[0]}</span>}
-                          </span>
-                          {c.online && <span title="En ligne" className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-success border-2 border-card" />}
-                        </span>
-                        <span className="text-[11px] font-medium max-w-[60px] truncate text-foreground">{c.first_name || '?'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            <div className="rounded-2xl shadow-md overflow-hidden empty:hidden">{slider}</div>
+          {/* Colonne 4 — reste visible pendant le défilement */}
+          <aside className="sticky top-4 self-start space-y-4 max-h-[calc(100dvh-76px-2rem)] overflow-y-auto no-scrollbar px-1 -mx-1 pb-2">
+            {col4.map(b => <Block key={b.id} b={b} wide={false} p={props} />)}
           </aside>
         </div>
 

@@ -213,7 +213,7 @@ export function Layout() {
 
   // Non-swipe routes: render the matched route as usual via Outlet.
   return (
-    <div className="wh-desktop-blue min-h-[100dvh] bg-background flex flex-col overflow-x-hidden">
+    <div className="wh-desktop-blue min-h-[100dvh] bg-background flex flex-col overflow-x-clip">
       <InstallBanner />
       {pathname !== '/tableau-de-bord' && !pathname.startsWith('/admin') && <DesktopHeader />}
       <main className={`flex-1 bg-background ${padBottom}`}>

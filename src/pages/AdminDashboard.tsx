@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, BarChart3, Users, FileText, TrendingUp, Loader2, Crown, Shield, User as UserIcon, Sparkles, Trash2, Star,
   LogIn, Home, LayoutDashboard, Layers, UserPlus, MapPin, Image as ImageIcon, BookOpen, Search, Eye, Check, X, Plus,
-  ExternalLink, Save,
+  ExternalLink, Save, LayoutTemplate, ImagePlus,
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { WhathouseLogo } from '@/components/DesktopHeader';
 import { cn } from '@/lib/utils';
+import { HomeLayoutSection } from '@/components/admin/HomeLayoutSection';
 
 type AccountType = 'agent' | 'agent_premium' | 'admin';
 
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: 'annonces', label: 'Annonces', icon: FileText },
   { id: 'groupes', label: 'Groupes', icon: Layers },
   { id: 'demandes', label: "Demandes d'adhésion", icon: UserPlus },
+  { id: 'accueil', label: "Page d'accueil", icon: LayoutTemplate },
   { id: 'villes', label: 'Villes', icon: MapPin },
   { id: 'slider', label: "Slider d'accueil", icon: ImageIcon },
   { id: 'contenus', label: 'Pages & contenus', icon: BookOpen },
@@ -165,7 +167,7 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <main className="px-4 lg:px-8 py-5 lg:py-8 max-w-[1200px]">
+        <main className="px-4 lg:px-8 py-5 lg:py-8 max-w-[1400px]">
           <div className="hidden lg:flex items-center gap-3 mb-6">
             <current.icon className="h-7 w-7 text-primary" />
             <h1 className="text-[28px] font-bold text-navy dark:text-foreground">{current.label}</h1>
@@ -175,6 +177,7 @@ export default function AdminDashboard() {
           {section === 'annonces' && <ListingsSection users={users || []} />}
           {section === 'groupes' && <GroupsSection users={users || []} />}
           {section === 'demandes' && <RequestsSection requests={requests} users={users || []} />}
+          {section === 'accueil' && <HomeLayoutSection />}
           {section === 'villes' && <CitiesSection />}
           {section === 'slider' && <SliderSection />}
           {section === 'contenus' && <ContentSection />}
@@ -653,11 +656,30 @@ function BannerCard({ b }: { b: any }) {
   const [caption, setCaption] = useState(b.caption || '');
   const [link, setLink] = useState(b.link_url || '');
   const dirty = caption !== (b.caption || '') || link !== (b.link_url || '');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadBannerImage(file);
+      await update.mutateAsync({ id: b.id, image_url: url });
+      toast({ title: 'Image remplacée' });
+    } catch (err) { fail(err); } finally { setUploading(false); }
+  };
   return (
     <div className={cn(card, 'overflow-hidden')}>
-      <img src={b.image_url} alt={b.caption || ''} loading="lazy" className={cn('w-full aspect-[21/9] object-cover', !b.active && 'opacity-40')} />
+      <div className="relative">
+        <img src={b.image_url} alt={b.caption || ''} loading="lazy" className={cn('w-full aspect-[21/9] object-cover', !b.active && 'opacity-40')} />
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+        <button onClick={() => fileRef.current?.click()} disabled={uploading} className="absolute right-2 bottom-2 h-8 px-3 rounded-lg bg-card/95 border border-border text-xs font-semibold text-foreground flex items-center gap-1.5 shadow disabled:opacity-60">
+          {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}Changer l'image
+        </button>
+      </div>
       <div className="p-3 space-y-2">
-        <input value={caption} onChange={e => setCaption(e.target.value)} placeholder="Légende" aria-label="Légende" maxLength={160} className={cn(input, 'w-full h-9')} />
+        <input value={caption} onChange={e => setCaption(e.target.value)} placeholder="Texte affiché sur l'image" aria-label="Texte affiché sur l'image" maxLength={160} className={cn(input, 'w-full h-9')} />
         <input value={link} onChange={e => setLink(e.target.value)} placeholder="Lien (https://...)" aria-label="Lien" maxLength={500} className={cn(input, 'w-full h-9')} />
         <div className="flex items-center gap-2">
           <button
