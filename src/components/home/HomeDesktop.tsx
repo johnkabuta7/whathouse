@@ -1,22 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Users, UserPlus, Megaphone, Share2, Handshake, ChevronRight, ArrowRight, Play, Plus, MapPin,
+  Users, UserPlus, Megaphone, Share2, Handshake, ChevronRight, ArrowRight, Plus, MapPin,
   ShieldCheck, Zap, MessagesSquare, UsersRound,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useFeaturedProperties, useConseils } from '@/hooks/use-zwandako-content';
 import { useZwandakoLeads, leadTitle, leadCity } from '@/hooks/use-zwandako-leads';
 import { WhathouseLogo } from '@/components/DesktopHeader';
-import heroAsset from '@/assets/home-hero.jpg.asset.json';
-import { useSiteBlocks, blocksOf, heroOf, safeHref, usePromotedGroups, type SiteBlock } from '@/hooks/use-site-blocks';
+import { useSiteBlocks, blocksOf, safeHref, usePromotedGroups, type SiteBlock } from '@/hooks/use-site-blocks';
 import { ACTION_BLOCKS } from '@/hooks/use-site-blocks';
-import { HomeSideNav } from '@/components/home/HomeSideNav';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ZwandakoPropertyDialog, propertyInfo } from '@/components/home/ZwandakoPropertyDialog';
 import { htmlToText } from '@/lib/html';
 import { cn } from '@/lib/utils';
 
-type Props = {
+export type HomeProps = {
   signedIn: boolean;
   contacts: any[];
   groups: any[];
@@ -33,7 +32,7 @@ type Props = {
 const strip = htmlToText;
 
 /** Props de la page + ouverture d'une annonce Zwandako dans Whathouse. */
-type P = Props & { onOpenProperty: (p: any) => void };
+export type P = HomeProps & { onOpenProperty: (p: any) => void };
 
 const ACTION_ICONS: Record<string, any> = {
   creer_groupe: Users, inviter_amis: UserPlus, publier_annonce: Megaphone, rejoindre_groupe: Handshake,
@@ -110,36 +109,43 @@ function ZwandakoGrid({ compact, onOpen }: { compact?: boolean; onOpen: (p: any)
   );
 }
 
+/** Post immobilier : toujours en carrousel. */
 function PostsGrid({ compact }: { compact?: boolean }) {
   const { data: posts, isLoading } = useConseils();
   if (isLoading) {
-    return <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] rounded-none" />)}</div>;
+    return <div className="flex gap-4 overflow-hidden">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] w-[240px] shrink-0 rounded-none" />)}</div>;
   }
   if (!posts || posts.length === 0) {
     return <p className="text-sm text-muted-foreground py-6">Les conseils immobiliers ne sont pas disponibles pour le moment.</p>;
   }
   return (
-    <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>
-      {posts.slice(0, compact ? 3 : 6).map((p: any) => {
-        const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
-        const title = strip(p.title?.rendered);
-        const excerpt = strip(p.excerpt?.rendered);
-        return (
-          <a key={p.id} href={p.link} target="_blank" rel="noopener noreferrer"
-            className="group flex flex-col bg-card border border-border shadow-md hover:shadow-xl transition-shadow overflow-hidden">
-            <div className="h-[124px] bg-muted overflow-hidden">
-              {img && <img src={img} alt={title} loading="lazy" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />}
-            </div>
-            <div className="flex flex-col flex-1 p-3 gap-1.5">
-              <span className="self-start text-[11px] font-semibold bg-primary/10 text-primary px-2 py-0.5">Conseil</span>
-              <p className="text-[15px] font-bold text-navy dark:text-foreground line-clamp-2 leading-snug">{title}</p>
-              {excerpt && <p className="text-[13px] text-muted-foreground line-clamp-2">{excerpt}</p>}
-              <span className="mt-auto pt-1 text-[12px] font-semibold text-primary flex items-center gap-1.5">Lire l'article<ArrowRight className="h-3.5 w-3.5" /></span>
-            </div>
-          </a>
-        );
-      })}
-    </div>
+    <Carousel opts={{ align: 'start', loop: posts.length > 3 }} aria-label="Post immobilier">
+      <CarouselContent className="-ml-4">
+        {posts.map((p: any) => {
+          const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
+          const title = strip(p.title?.rendered);
+          const excerpt = strip(p.excerpt?.rendered);
+          return (
+            <CarouselItem key={p.id} className={cn('pl-4', compact ? 'basis-[88%]' : 'basis-1/2 2xl:basis-1/3')}>
+              <a href={p.link} target="_blank" rel="noopener noreferrer"
+                className="group h-full flex flex-col bg-card border border-border shadow-md hover:shadow-xl transition-shadow overflow-hidden">
+                <div className="h-[124px] bg-muted overflow-hidden">
+                  {img && <img src={img} alt={title} loading="lazy" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />}
+                </div>
+                <div className="flex flex-col flex-1 p-3 gap-1.5">
+                  <span className="self-start text-[11px] font-semibold bg-primary/10 text-primary px-2 py-0.5">Conseil</span>
+                  <p className="text-[15px] font-bold text-navy dark:text-foreground line-clamp-2 leading-snug">{title}</p>
+                  {excerpt && <p className="text-[13px] text-muted-foreground line-clamp-2">{excerpt}</p>}
+                  <span className="mt-auto pt-1 text-[12px] font-semibold text-primary flex items-center gap-1.5">Lire l'article<ArrowRight className="h-3.5 w-3.5" /></span>
+                </div>
+              </a>
+            </CarouselItem>
+          );
+        })}
+      </CarouselContent>
+      <CarouselPrevious className="left-2 top-[62px] bg-card shadow-md" />
+      <CarouselNext className="right-2 top-[62px] bg-card shadow-md" />
+    </Carousel>
   );
 }
 
@@ -425,7 +431,7 @@ function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: P }) {
 }
 
 /** Les éléments d'une colonne ; dans la grande colonne, les petits éléments voisins se placent côte à côte. */
-function Column({ blocks, wide, p }: { blocks: SiteBlock[]; wide: boolean; p: P }) {
+export function Column({ blocks, wide, p }: { blocks: SiteBlock[]; wide: boolean; p: P }) {
   if (!wide) return <>{blocks.map(b => <Block key={b.id} b={b} wide={false} p={p} />)}</>;
   const rows: SiteBlock[][] = [];
   for (const b of blocks) {
@@ -436,7 +442,7 @@ function Column({ blocks, wide, p }: { blocks: SiteBlock[]; wide: boolean; p: P 
   return (
     <>
       {rows.map(row => (TILE_TYPES.includes(row[0].type)
-        ? <div key={row[0].id} className="grid gap-4 grid-cols-2 2xl:grid-cols-4 empty:hidden">{row.map(b => <Block key={b.id} b={b} wide p={p} />)}</div>
+        ? <div key={row[0].id} className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(210px,1fr))] empty:hidden">{row.map(b => <Block key={b.id} b={b} wide p={p} />)}</div>
         : <Block key={row[0].id} b={row[0]} wide p={p} />))}
     </>
   );
@@ -445,7 +451,7 @@ function Column({ blocks, wide, p }: { blocks: SiteBlock[]; wide: boolean; p: P 
 const floatCls = 'flex items-center gap-3.5 bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-3.5 text-left hover:-translate-y-0.5 transition-transform';
 
 /** Cartes posées sur la bannière ; une carte que l'administrateur a placée dans une colonne n'y est pas répétée. */
-function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: boolean; contacts: any[]; shown: (type: string) => boolean; onOpenProperty: (p: any) => void }) {
+export function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: boolean; contacts: any[]; shown: (type: string) => boolean; onOpenProperty: (p: any) => void }) {
   return (
     <div className="hidden xl:flex absolute right-9 top-11 items-start gap-10 2xl:right-16">
       {shown('mon_groupe') && (
@@ -459,73 +465,24 @@ function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: bo
   );
 }
 
-/**
- * Accueil plein écran : Colonne 1 (barre du haut), Colonne 2 (bannière), puis côte à côte
- * Colonne 3 (menu), Colonne 4 (contenu) et Colonne 5 (colonne de droite).
- */
-export function HomeDesktop(props: Props) {
-  const { signedIn, contacts, isSearching, searchNode } = props;
-  const { blocks, data, isError, fetchStatus } = useSiteBlocks();
-  // Tant que la disposition de l'administrateur charge, aucune carte sur la bannière : pas de doublon passager.
-  const layoutReady = data !== undefined || isError || fetchStatus === 'paused';
+/** Colonne 4 de l'accueil : le contenu coché par l'administrateur. Le menu, la bannière et la colonne 5 sont dans le cadre du site. */
+export function HomeDesktop(props: HomeProps) {
+  const { isSearching, searchNode } = props;
+  const { blocks } = useSiteBlocks();
   const [openProperty, setOpenProperty] = useState<any>(null);
   const p: P = { ...props, onOpenProperty: setOpenProperty };
-  const hero = heroOf(blocks, 'home_hero');
   const main = blocksOf(blocks, 'home_col3');
-  const side = blocksOf(blocks, 'home_col4');
-  const placed = new Set([...main, ...side].map(b => b.type as string));
 
   return (
-    <div className="min-h-full bg-background animate-fade-in" data-no-swipe>
-      {/* Colonne 2 — bannière */}
-      <section className="relative h-[340px] overflow-hidden">
-        <img src={hero.config?.image_url || heroAsset.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/75 to-transparent w-[62%]" />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />
-        <div className="relative mx-auto max-w-[1680px] h-full px-6 xl:px-9">
-          <div className="pl-6 xl:pl-12 pt-8 max-w-[640px]">
-            <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-tight text-navy dark:text-foreground">{hero.title}</h1>
-            <p className="mt-2 text-[34px] leading-[1.2] font-bold text-navy dark:text-foreground">
-              {hero.config?.tagline} <span className="text-primary">{hero.config?.highlight}</span>
-            </p>
-            {hero.config?.text && (
-              <p className="mt-3 text-[17px] leading-snug text-navy/90 dark:text-foreground/80">{hero.config.text}</p>
-            )}
-            <div className="mt-5 flex items-center gap-7">
-              <Link to="/create-group" className="h-12 px-6 rounded-xl bg-primary text-primary-foreground text-[15px] font-semibold flex items-center gap-3 shadow-lg hover:opacity-90 transition">
-                <Users className="h-5 w-5" />Créer un groupe<ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/onboarding" className="h-12 px-6 rounded-xl bg-card text-navy dark:text-foreground text-[15px] font-semibold flex items-center gap-3 shadow-lg hover:bg-muted transition">
-                <Play className="h-4 w-4 fill-current" />Découvrir la plateforme
-              </Link>
-            </div>
-          </div>
-          <HeroCards signedIn={signedIn} contacts={contacts} shown={t => layoutReady && !placed.has(t)} onOpenProperty={setOpenProperty} />
-        </div>
-      </section>
-
-      <div className="relative mx-auto max-w-[1680px] px-6 xl:px-9 pb-8 pt-1 grid grid-cols-[208px_minmax(0,1fr)_296px] xl:grid-cols-[232px_minmax(0,1fr)_340px] 2xl:grid-cols-[250px_minmax(0,1fr)_400px] gap-5 xl:gap-6 items-start">
-        {/* Colonne 3 — menu, toujours visible */}
-        <HomeSideNav signedIn={signedIn} />
-
-        {/* Colonne 4 — contenu */}
-        <div className="space-y-4 min-w-0">
-          {isSearching ? (
-            <section className="bg-card rounded-2xl shadow-md p-6">
-              <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title="Résultats de recherche" />
-              {searchNode}
-            </section>
-          ) : (
-            <Column blocks={main} wide p={p} />
-          )}
-        </div>
-
-        {/* Colonne 5 — reste visible pendant le défilement */}
-        <aside className="sticky top-4 self-start space-y-4 max-h-[calc(100dvh-76px-2rem)] overflow-y-auto no-scrollbar px-1 -mx-1 pb-2">
-          <Column blocks={side} wide={false} p={p} />
-        </aside>
-      </div>
-
+    <div className="space-y-4 min-w-0 animate-fade-in" data-no-swipe>
+      {isSearching ? (
+        <section className="bg-card rounded-2xl shadow-md p-6">
+          <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title="Résultats de recherche" />
+          {searchNode}
+        </section>
+      ) : (
+        <Column blocks={main} wide p={p} />
+      )}
       <ZwandakoPropertyDialog property={openProperty} onClose={() => setOpenProperty(null)} />
     </div>
   );

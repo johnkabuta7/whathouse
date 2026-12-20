@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Home, Megaphone, Users, Building2, LayoutDashboard, Search, Bell } from 'lucide-react';
+import { Search, Bell } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyGroupJoinRequestCounts, useUnreadCounts } from '@/hooks/use-data';
 import { BrandLogo } from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
-
-const NAV = [
-  { label: 'Accueil', icon: Home, href: '/' },
-  { label: 'Annonces', icon: Megaphone, href: '/affaires' },
-  { label: 'Groupes', icon: Users, href: '/contacts' },
-  { label: 'Offre Immo', icon: Building2, href: '/offre-immo' },
-  { label: 'Tableau de bord', icon: LayoutDashboard, href: '/tableau-de-bord' },
-];
 
 export function WhathouseLogo({ className }: { className?: string }) {
   return (
@@ -23,7 +15,7 @@ export function WhathouseLogo({ className }: { className?: string }) {
   );
 }
 
-/** Colonne 1 — barre du haut, visible uniquement sur grand écran. */
+/** Colonne 1 — barre du haut, visible uniquement sur grand écran. Le menu est dans la colonne de gauche. */
 export function DesktopHeader() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -49,7 +41,7 @@ export function DesktopHeader() {
     if (reqId) return navigate(`/group/${reqId}/members`);
     const unreadId = Object.keys(unreadCounts || {}).find(id => (unreadCounts || {})[id] > 0);
     if (unreadId) return navigate(`/group/${unreadId}`);
-    navigate(user ? '/affaires?tab=tableau&sub=notifs' : '/login');
+    navigate(user ? '/tableau-de-bord?section=notifications' : '/login');
   };
 
   const name = `${user?.profile?.first_name || ''} ${user?.profile?.last_name || ''}`.trim();
@@ -60,27 +52,6 @@ export function DesktopHeader() {
         <Link to="/" className="shrink-0" aria-label="Whathouse — accueil">
           <BrandLogo className="h-[46px]" />
         </Link>
-
-        {/* Sur l'accueil, la navigation est dans la colonne de gauche : pas de menu en double. */}
-        {pathname !== '/' && <nav className="flex items-stretch gap-5 xl:gap-8 h-full ml-2 xl:ml-8" aria-label="Menu principal">
-          {NAV.map(item => {
-            const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                className={cn(
-                  'relative flex items-center gap-2 text-[14px] xl:text-[15px] font-medium whitespace-nowrap transition-colors',
-                  active ? 'text-primary' : 'text-navy dark:text-foreground hover:text-primary',
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                {item.label}
-                {active && <span className="absolute inset-x-0 bottom-3 h-[3px] rounded-full bg-primary" />}
-              </Link>
-            );
-          })}
-        </nav>}
 
         <form
           onSubmit={e => { e.preventDefault(); goSearch(q, false); }}

@@ -13,6 +13,11 @@ import OffreImmo from '@/pages/OffreImmo';
 import Profil from '@/pages/Profil';
 import Affaires from '@/pages/Affaires';
 import { useRealtimeListings, useRealtimeJoinRequests } from '@/hooks/use-notifications';
+import { useIsDesktop } from '@/hooks/use-desktop';
+import { SiteSideNav } from '@/components/shell/SiteSideNav';
+import { SiteAside } from '@/components/shell/SiteAside';
+import { HomeBanner } from '@/components/home/HomeBanner';
+import { cn } from '@/lib/utils';
 
 const SWIPE_ROUTES = ['/', '/affaires', '/contacts', '/offre-immo', '/profil'];
 const PAGES = [Index, Affaires, Contacts, OffreImmo, Profil];
@@ -23,6 +28,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const isDesktop = useIsDesktop();
   useRealtimeListings();
   useRealtimeJoinRequests();
   const requireAuth = (e?: React.MouseEvent | React.SyntheticEvent) => {
@@ -144,6 +150,52 @@ export function Layout() {
       window.removeEventListener('touchcancel', onEnd);
     };
   }, [isSwipeRoute, swipeIdx, dragX, navigate]);
+
+  // Grand écran : un seul cadre pour tout le site — barre du haut, menu (colonne 3), page (colonne 4),
+  // groupes et à la une (colonne 5). Le menu et la colonne 5 restent toujours visibles.
+  if (isDesktop && !pathname.startsWith('/admin')) {
+    const isHome = pathname === '/';
+    const side = isHome ? 'sticky top-4 self-start max-h-[calc(100dvh-76px-2rem)]' : 'self-start max-h-full';
+    return (
+      <div className="wh-desktop-blue h-[100dvh] bg-background flex flex-col overflow-hidden">
+        <InstallBanner />
+        <DesktopHeader />
+        <div className={cn('flex-1 min-h-0', isHome && 'overflow-y-auto')}>
+          {isHome && <HomeBanner />}
+          <div
+            className={cn(
+              'mx-auto max-w-[1680px] px-4 xl:px-6 grid gap-4 xl:gap-5',
+              'grid-cols-[196px_minmax(0,1fr)_272px] xl:grid-cols-[220px_minmax(0,1fr)_316px] 2xl:grid-cols-[250px_minmax(0,1fr)_380px]',
+              isHome ? 'items-start pt-1 pb-8' : 'h-full grid-rows-[minmax(0,1fr)] py-4',
+            )}
+          >
+            <SiteSideNav className={side} />
+            {isHome ? (
+              <main className="min-w-0"><Outlet /></main>
+            ) : (
+              // Le cadre retient les éléments flottants de la page (boutons, fenêtres) dans la colonne du milieu.
+              <main className="relative min-w-0 h-full rounded-2xl overflow-hidden [transform:translateZ(0)]">
+                <div id="wh-main-scroll" className="h-full overflow-y-auto bg-background">
+                  <Outlet />
+                </div>
+                {pathname === '/contacts' && (
+                  <button
+                    onClick={(e) => { if (!requireAuth(e)) return; navigate('/create-group'); }}
+                    title="Créer un groupe"
+                    aria-label="Créer un groupe"
+                    className="fixed right-6 bottom-6 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:scale-105 active:scale-95 transition"
+                  >
+                    <UserPlus className="h-6 w-6" />
+                  </button>
+                )}
+              </main>
+            )}
+            <SiteAside className={side} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Carousel: always-mounted side-by-side panels for the 3 main routes.
   // Translates by (-swipeIdx * 100%) + dragX.

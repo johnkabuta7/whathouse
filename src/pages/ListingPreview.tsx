@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, MessageCircle, ExternalLink, Users, Maximize2, Share2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Users, Maximize2, Share2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { FullscreenGallery } from '@/components/FullscreenGallery';
+import { ListingContactButtons } from '@/components/ListingContactButtons';
 
 /**
  * Public preview of a single listing.
@@ -64,7 +65,6 @@ export default function ListingPreview() {
   const images: string[] = listing.images || [];
   const agentName = `${owner?.first_name || ''} ${owner?.last_name || ''}`.trim() || 'Agent';
   const zwandakoHref = listing.zwandako_url || (listing.wp_post_id ? `https://zwandako.com/?p=${listing.wp_post_id}` : null);
-  const ownerPhone = owner?.phone?.replace(/[^0-9]/g, '');
   const waMessage = `Bonjour, je vous contacte au sujet de votre annonce "${listing.title}" : ${window.location.href}`;
 
   return (
@@ -164,12 +164,7 @@ export default function ListingPreview() {
         <p className="text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed">{listing.description}</p>
 
         <div className="flex flex-col gap-2 pt-2">
-          {ownerPhone && (
-            <a href={`https://wa.me/${ownerPhone}?text=${encodeURIComponent(waMessage)}`} target="_blank" rel="noopener noreferrer"
-              className="w-full rounded-full bg-success text-success-foreground font-semibold py-2.5 flex items-center justify-center gap-2">
-              <MessageCircle className="h-4 w-4" /> Contacter l'agent
-            </a>
-          )}
+          <ListingContactButtons phone={owner?.phone} message={waMessage} />
           {zwandakoHref && (
             <a href={zwandakoHref} target="_blank" rel="noopener noreferrer"
               className="w-full rounded-full bg-primary text-primary-foreground font-semibold py-2.5 flex items-center justify-center gap-2">

@@ -47,6 +47,7 @@ type MatchItem = {
 };
 
 import { MyListingsPanel } from '@/components/profile/MyListingsPanel';
+import { ReportButton, TakeReportDialog, type ReportTarget } from '@/components/TakeReportDialog';
 const STORAGE_KEY = 'wh_search_requests';
 const TAKEN_KEY = 'wh_taken_listings';
 
@@ -92,6 +93,7 @@ export default function Affaires() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [requests, setRequests] = useState<SearchRequest[]>([]);
   const [taken, setTaken] = useState<TakenListing[]>([]);
+  const [report, setReport] = useState<ReportTarget | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [description, setDescription] = useState('');
@@ -315,6 +317,7 @@ export default function Affaires() {
 
   return (
     <div className="h-full w-full flex flex-col bg-background">
+      <TakeReportDialog target={report} onClose={() => setReport(null)} />
       <header className="shrink-0 px-4 pt-6 pb-2" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 5mm)' }}>
         <h1 className="text-2xl font-bold text-foreground">Business</h1>
         <p className="text-xs text-muted-foreground">Votre bureau d'agent immobilier</p>
@@ -428,13 +431,14 @@ export default function Affaires() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground line-clamp-1">{t.title}</p>
                         <p className="text-xs text-muted-foreground line-clamp-2">{t.description}</p>
-                        <div className="flex items-center gap-2 mt-1.5">
+                        <div className="flex flex-wrap items-center gap-2 mt-1.5">
                           <button
                             onClick={() => navigate(`/listing/${t.id}`)}
                             className="text-xs text-primary font-semibold inline-flex items-center gap-1"
                           >
                             Aperçu <ExternalLink className="h-3 w-3" />
                           </button>
+                          <ReportButton target={{ source: 'listing', refId: String(t.id), title: t.title }} onOpen={setReport} className="h-7 px-2.5 rounded-full text-xs" />
                           <span className="text-[10px] text-muted-foreground ml-auto">{new Date(t.takenAt).toLocaleDateString('fr-FR')}</span>
                         </div>
                       </div>

@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useDraft, deleteDraft, fileToDataUrl, dataUrlToFile } from '@/hooks/use-drafts';
 import { usePlayTestSound } from '@/hooks/use-notifications';
 import { ShareToGroupsModal } from '@/components/ShareToGroupsModal';
+import { ListingContactButtons } from '@/components/ListingContactButtons';
 
 function PublishForm({ groupId, userId, onDone }: { groupId: string; userId: string; onDone: () => void }) {
   const { draft, setDraft } = useDraft(groupId);
@@ -261,7 +262,10 @@ function ListingCard({ listing, userId }: { listing: any; userId: string }) {
             {expanded ? <>Moins <ChevronUp className="h-3 w-3" /></> : <>Plus <ChevronDown className="h-3 w-3" /></>}
           </button>
         )}
-        <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-border">
+        {listing.user_id !== userId && (
+          <ListingContactButtons phone={ownerProfile?.phone} message={`Bonjour, je suis intéressé par votre annonce « ${listing.title} » : ${listingLink}`} className="mt-3" />
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-border">
           <button onClick={handleLike} className={`flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-full transition-colors ${likeData?.liked ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
             <Heart className={`h-3.5 w-3.5 ${likeData?.liked ? 'fill-current' : ''}`} />
             {(likeData?.count || 0) > 0 && likeData?.count}
@@ -412,6 +416,9 @@ function GridListingCard({ listing }: { listing: any }) {
             <Send className="h-2.5 w-2.5" />Prendre
           </button>
         </div>
+        {listing.user_id !== user?.id && (
+          <ListingContactButtons size="sm" phone={ownerProfile?.phone} message={`Bonjour, je suis intéressé par votre annonce « ${listing.title} » : ${window.location.origin}/listing/${listing.id}`} className="mt-1.5" />
+        )}
       </div>
     </a>
   );
@@ -514,7 +521,7 @@ export default function GroupDetail() {
   };
 
   return (
-    <div className="max-w-lg mx-auto animate-fade-in flex flex-col h-[100dvh]">
+    <div className="max-w-lg lg:max-w-3xl mx-auto animate-fade-in flex flex-col h-[100dvh] lg:h-full">
       {/* Header */}
       <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-md border-b border-border" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 5mm)' }}>
         <div className="px-3 py-2.5 flex items-center gap-3">

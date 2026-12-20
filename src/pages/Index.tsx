@@ -23,7 +23,7 @@ function normPhone(p: string): string {
   return digits.replace(/^00/, '+');
 }
 
-function useOnlineContacts() {
+export function useOnlineContacts() {
   const { user } = useAuth();
   return useQuery({
     queryKey: ['repertoire_carousel', user?.id],
@@ -76,7 +76,7 @@ function useNewSignupsCount(enabled: boolean) {
   });
 }
 
-function SliderBanner({ className }: { className?: string }) {
+export function SliderBanner({ className }: { className?: string }) {
   const { data: banners } = useSliderBanners();
   const [current, setCurrent] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -216,7 +216,7 @@ function useFeaturedListings() {
 
 type VedetteView = 'list' | 'grid' | 'mosaic';
 
-function EnVedette() {
+export function EnVedette() {
   const { data: items, isLoading } = useFeaturedListings();
   const [view, setView] = useState<VedetteView>(() => {
     try { return (localStorage.getItem('wh_vedette_view') as VedetteView) || 'list'; } catch { return 'list'; }

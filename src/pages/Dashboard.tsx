@@ -2,20 +2,20 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Home, Users, Building2, Bell, BarChart3, Settings, ShieldCheck, Crown, Search, ChevronDown,
+  LayoutDashboard, Home, Users, Building2, Bell, BarChart3, Settings, Crown, Search, ChevronDown,
   ArrowRight, Heart, Handshake, MapPin, Images, Share2, MessageCircle, CalendarDays, FileText, Plus, User as UserIcon,
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useMyListings, useIsAppAdmin, useProfile, useMyGroups, useUnreadCounts } from '@/hooks/use-data';
+import { useMyListings, useProfile, useMyGroups, useUnreadCounts } from '@/hooks/use-data';
 import { useMyTakeNotifications, useRealtimeTakeNotifications } from '@/hooks/use-takes';
 import { useSiteBlocks, heroOf } from '@/hooks/use-site-blocks';
 import { MyListingsPanel } from '@/components/profile/MyListingsPanel';
 import { AppearancePanel, HelpPanel, PrefsPanel, ProfileEditForm, SecurityPanel } from '@/components/profile/SettingsPanels';
 import OffreImmo from '@/pages/OffreImmo';
-import { BrandLogo } from '@/components/BrandLogo';
+import { AppointmentsPanel } from '@/components/profile/AppointmentsPanel';
 import { cn } from '@/lib/utils';
 import heroAsset from '@/assets/dashboard-hero.jpg.asset.json';
 
@@ -69,6 +69,7 @@ const SECTIONS = [
   { id: 'annonces', label: 'Mes annonces', icon: FileText },
   { id: 'groupes', label: 'Mes groupes', icon: Users },
   { id: 'demandes', label: 'Mes demandes', icon: Building2 },
+  { id: 'rdv', label: 'Rendez-vous', icon: CalendarDays },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'statistiques', label: 'Statistiques', icon: BarChart3 },
   { id: 'parametres', label: 'Paramètres', icon: Settings },
@@ -95,7 +96,6 @@ export default function Dashboard() {
   useRealtimeTakeNotifications();
   const { data: groups, isLoading: groupsLoading } = useMyGroups();
   const { data: unreadCounts } = useUnreadCounts();
-  const { data: isAdmin } = useIsAppAdmin();
   const { data: profile } = useProfile(user?.id || '');
   const { blocks } = useSiteBlocks();
   const hero = heroOf(blocks, 'dashboard_hero');
@@ -138,7 +138,7 @@ export default function Dashboard() {
     </>
   );
   const statCards = (
-        <section className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <section className="mt-4 grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
           <StatCard icon={Home} tone="bg-primary/10 text-primary" value={stats?.listings || 0} label="Annonces publiées" hint={thisMonth > 0 ? `↑ +${thisMonth} ce mois` : undefined} loading={statsLoading} />
           <StatCard icon={Heart} tone="bg-success/15 text-success" value={stats?.likes || 0} label="Likes reçus" loading={statsLoading} />
           <StatCard icon={Users} tone="bg-secondary/10 text-secondary" value={stats?.groups || 0} label="Groupes" loading={statsLoading} />
@@ -286,66 +286,13 @@ export default function Dashboard() {
             )}
           </section>
   );
-  const twoCols = 'mt-4 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.68fr)] gap-4';
+  const twoCols = 'mt-4 grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.68fr)] gap-4';
 
   return (
-    <div className="flex min-h-[100dvh] bg-background">
-      {/* Menu latéral — toujours visible sur grand écran */}
-      <aside className="hidden lg:flex w-[244px] shrink-0 sticky top-0 h-[100dvh] flex-col bg-navy text-navy-foreground">
-        <Link to="/" className="px-4 pt-5 pb-5" aria-label="Whathouse — accueil">
-          <BrandLogo onDark className="h-[48px]" />
-        </Link>
-        <nav className="px-2.5 space-y-1 overflow-y-auto no-scrollbar pb-4" aria-label="Menu du tableau de bord">
-          <Link to="/" className="flex items-center gap-4 h-11 px-5 rounded-lg text-[15px] text-navy-foreground/90 hover:bg-navy-foreground/10 transition-colors">
-            <Home className="h-5 w-5 shrink-0" />Accueil
-          </Link>
-          <p className="px-5 pt-4 pb-1.5 text-[11px] uppercase tracking-wider text-navy-foreground/50">Mon espace</p>
-          {SECTIONS.map(s => (
-            <button
-              key={s.id}
-              onClick={() => go(s.id)}
-              aria-current={s.id === section ? 'page' : undefined}
-              className={cn(
-                'w-full flex items-center gap-4 h-11 px-5 rounded-lg text-[15px] text-left transition-colors',
-                s.id === section ? 'bg-primary text-primary-foreground font-medium' : 'text-navy-foreground/90 hover:bg-navy-foreground/10',
-              )}
-            >
-              <s.icon className="h-5 w-5 shrink-0" />
-              <span className="flex-1 truncate">{s.label}</span>
-              {badge(s.id) > 0 && (
-                <span className="h-5 min-w-[20px] px-1 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center">
-                  {badge(s.id) > 99 ? '99+' : badge(s.id)}
-                </span>
-              )}
-            </button>
-          ))}
-          {isAdmin && (
-            <>
-              <p className="px-5 pt-4 pb-1.5 text-[11px] uppercase tracking-wider text-navy-foreground/50">Site</p>
-              <Link to="/admin/dashboard" className="flex items-center gap-4 h-11 px-5 rounded-lg text-[15px] text-navy-foreground/90 hover:bg-navy-foreground/10 transition-colors">
-                <ShieldCheck className="h-5 w-5 shrink-0" />Administration
-              </Link>
-            </>
-          )}
-        </nav>
-        {!isPremium && (
-          <div className="mt-auto m-4 rounded-xl border border-navy-foreground/15 bg-navy-foreground/5 p-4 text-center">
-            <Crown className="h-7 w-7 mx-auto text-warm fill-warm" />
-            <p className="mt-1.5 text-[15px] font-medium leading-snug">Passer à l'offre Premium</p>
-            <a
-              href={`https://wa.me/${PREMIUM_WHATSAPP}?text=${encodeURIComponent("Bonjour, je souhaite passer à l'offre Premium sur WhatHouse.")}`}
-              target="_blank" rel="noopener noreferrer"
-              className="mt-3 h-9 rounded-lg bg-warm text-navy text-[14px] font-semibold flex items-center justify-center hover:opacity-90 transition"
-            >
-              Découvrir
-            </a>
-          </div>
-        )}
-      </aside>
-
+    <div className="flex min-h-[100dvh] lg:min-h-0 bg-background">
       <div className="flex-1 min-w-0">
-        {/* Barre du haut — reste en place pendant le défilement */}
-        <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border/60 px-4 lg:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        {/* Barre du haut — téléphone ; sur grand écran, la barre et le menu du site servent pour toutes les pages */}
+        <header className="lg:hidden sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border/60 px-4 lg:px-8" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
           <div className="flex items-center gap-3 lg:gap-6 h-[64px] lg:h-[72px]">
             <h1 className="hidden lg:flex items-center gap-3 text-[22px] font-bold text-navy dark:text-foreground shrink-0 w-[250px]">
               <current.icon className="h-6 w-6 text-primary" />{current.label}
@@ -392,7 +339,21 @@ export default function Dashboard() {
           </div>
         </header>
 
-        <main className="px-4 lg:px-8 py-5 lg:py-6 max-w-[1500px]">
+        <main className="px-4 lg:px-1 py-5 lg:py-1 max-w-[1500px]">
+          <div className="hidden lg:flex items-center justify-between gap-4 mb-4">
+            <h1 className="flex items-center gap-3 text-[22px] font-bold text-navy dark:text-foreground">
+              <current.icon className="h-6 w-6 text-primary" />{current.label}
+            </h1>
+            {!isPremium && (
+              <a
+                href={`https://wa.me/${PREMIUM_WHATSAPP}?text=${encodeURIComponent("Bonjour, je souhaite passer à l'offre Premium sur WhatHouse.")}`}
+                target="_blank" rel="noopener noreferrer"
+                className="h-9 px-4 rounded-lg bg-warm text-navy text-[14px] font-semibold flex items-center gap-2 hover:opacity-90 transition"
+              >
+                <Crown className="h-4 w-4" />Passer à l'offre Premium
+              </a>
+            )}
+          </div>
           {section === 'apercu' && (
             <>
               {banner}
@@ -428,11 +389,11 @@ export default function Dashboard() {
                 </Link>
               </div>
               {groupsLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[92px] rounded-xl" />)}</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">{[1, 2, 3].map(i => <Skeleton key={i} className="h-[92px] rounded-xl" />)}</div>
               ) : !groups || groups.length === 0 ? (
                 <div className={cn(card, 'p-8 text-center text-sm text-muted-foreground')}>Vous n'êtes dans aucun groupe pour le moment.</div>
               ) : (
-                <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <ul className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
                   {(groups as any[]).map(g => {
                     const unread = (unreadCounts || {})[g.id] || 0;
                     return (
@@ -455,8 +416,10 @@ export default function Dashboard() {
             </>
           )}
 
+          {section === 'rdv' && <AppointmentsPanel />}
+
           {section === 'demandes' && (
-            <section className={cn(card, 'overflow-hidden h-[calc(100dvh-190px)] lg:h-[calc(100dvh-130px)] min-h-[480px]')}>
+            <section className={cn(card, 'overflow-hidden h-[calc(100dvh-190px)] lg:h-auto min-h-[480px]')}>
               <OffreImmo />
             </section>
           )}
