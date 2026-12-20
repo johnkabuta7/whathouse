@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+/** `home_col3` = grande colonne du milieu (Colonne 4 à l'écran), `home_col4` = colonne de droite (Colonne 5). La Colonne 3 est le menu. */
 export type Zone = 'home_hero' | 'dashboard_hero' | 'home_col3' | 'home_col4';
 export type BlockType =
   | 'hero' | 'zwandako' | 'vedette' | 'conseils' | 'groupes_actifs' | 'contacts'
-  | 'slider' | 'groupes_choisis' | 'image' | 'annonce';
+  | 'slider' | 'groupes_choisis' | 'image' | 'annonce'
+  | 'creer_groupe' | 'inviter_amis' | 'publier_annonce' | 'rejoindre_groupe'
+  | 'mon_groupe' | 'nouvelle_annonce' | 'client_interesse' | 'confiance';
 
 export type SiteBlock = {
   id: string;
@@ -27,7 +30,23 @@ export const BLOCK_TYPES: { type: BlockType; label: string; hint: string; defaul
   { type: 'slider', label: "Slider d'images", hint: 'Les images de la rubrique « Slider d\'accueil »', defaultTitle: 'Slider' },
   { type: 'image', label: 'Image de publicité', hint: 'Une image seule, avec un lien si vous voulez', defaultTitle: 'Publicité' },
   { type: 'annonce', label: 'Annonce créée ici', hint: 'Un titre, un texte, une image et un bouton', defaultTitle: 'Nouvelle annonce' },
+  { type: 'creer_groupe', label: 'Créer un groupe', hint: 'Un bouton qui ouvre la création de groupe', defaultTitle: 'Créer un groupe' },
+  { type: 'inviter_amis', label: 'Inviter des amis', hint: 'Un bouton qui ouvre les contacts à inviter', defaultTitle: 'Inviter des amis' },
+  { type: 'publier_annonce', label: 'Publier une annonce', hint: "Un bouton qui ouvre la publication d'une annonce", defaultTitle: 'Publier une annonce' },
+  { type: 'rejoindre_groupe', label: 'Rejoindre un groupe', hint: 'Un bouton qui ouvre la recherche de groupes', defaultTitle: 'Rejoindre un groupe' },
+  { type: 'mon_groupe', label: 'Mon groupe', hint: 'Les contacts de la personne connectée et ses raccourcis', defaultTitle: 'Mon groupe' },
+  { type: 'nouvelle_annonce', label: 'Nouvelle annonce', hint: 'La dernière annonce publiée sur zwandako.com', defaultTitle: 'Nouvelle annonce' },
+  { type: 'client_interesse', label: 'Client intéressé', hint: 'La dernière demande de client reçue', defaultTitle: 'Client intéressé' },
+  { type: 'confiance', label: 'Bandeau de confiance', hint: 'Les quatre atouts de Whathouse', defaultTitle: 'Bandeau de confiance' },
 ];
+
+/** Boutons d'action : sous-titre et page ouverte par défaut. */
+export const ACTION_BLOCKS: Partial<Record<BlockType, { text: string; href: string }>> = {
+  creer_groupe: { text: 'Rassemblez votre réseau', href: '/create-group' },
+  inviter_amis: { text: 'Développez votre cercle', href: '/contacts' },
+  publier_annonce: { text: 'Partagez une opportunité', href: '/publish' },
+  rejoindre_groupe: { text: 'Échangez avec des pros', href: '/contacts' },
+};
 
 const d = (id: string, zone: Zone, type: BlockType, title: string, sort_order: number, config: Record<string, any> = {}): SiteBlock =>
   ({ id: `default-${id}`, zone, type, title, config, sort_order, active: true });
@@ -44,9 +63,14 @@ export const DEFAULT_BLOCKS: SiteBlock[] = [
     text: 'Gérez vos annonces, suivez vos groupes et trouvez de nouveaux partenaires.',
     image_url: '',
   }),
-  d('zwandako', 'home_col3', 'zwandako', 'À la une sur Zwandako', 0),
-  d('vedette', 'home_col3', 'vedette', 'En vedette', 1),
-  d('conseils', 'home_col3', 'conseils', 'Post immobilier', 2),
+  d('confiance', 'home_col3', 'confiance', 'Bandeau de confiance', 0),
+  d('creer', 'home_col3', 'creer_groupe', 'Créer un groupe', 1),
+  d('inviter', 'home_col3', 'inviter_amis', 'Inviter des amis', 2),
+  d('publier', 'home_col3', 'publier_annonce', 'Publier une annonce', 3),
+  d('rejoindre', 'home_col3', 'rejoindre_groupe', 'Rejoindre un groupe', 4),
+  d('zwandako', 'home_col3', 'zwandako', 'À la une sur Zwandako', 5),
+  d('vedette', 'home_col3', 'vedette', 'En vedette', 6),
+  d('conseils', 'home_col3', 'conseils', 'Post immobilier', 7),
   d('groupes', 'home_col4', 'groupes_actifs', 'Groupes actifs', 0),
   d('contacts', 'home_col4', 'contacts', 'Mes contacts', 1),
   d('slider', 'home_col4', 'slider', 'Slider', 2),

@@ -761,37 +761,32 @@ export async function uploadListingImage(file: File, userId: string): Promise<st
   return publicUrl;
 }
 
-export async function uploadAvatar(file: File, userId: string): Promise<string> {
+/** Le stockage n'accepte un fichier que dans le dossier de la personne connectée. */
+async function uploadToOwnFolder(folder: string, file: File): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user?.id;
+  if (!uid) throw new Error('Connectez-vous pour envoyer une image.');
   const ext = file.name.split('.').pop();
-  const path = `avatars/${userId}/${Date.now()}.${ext}`;
+  const safeExt = ext && ext.length <= 8 ? ext : 'jpg';
+  const path = `${uid}/${folder}/${Date.now()}-${crypto.randomUUID()}.${safeExt}`;
   const { error } = await supabase.storage.from('listings').upload(path, file);
   if (error) throw error;
   const { data: { publicUrl } } = supabase.storage.from('listings').getPublicUrl(path);
   return publicUrl;
+}
+
+export async function uploadAvatar(file: File, _userId?: string): Promise<string> {
+  return uploadToOwnFolder('avatars', file);
 }
 
 export async function uploadBannerImage(file: File): Promise<string> {
-  const path = `banners/${Date.now()}.${file.name.split('.').pop()}`;
-  const { error } = await supabase.storage.from('listings').upload(path, file);
-  if (error) throw error;
-  const { data: { publicUrl } } = supabase.storage.from('listings').getPublicUrl(path);
-  return publicUrl;
+  return uploadToOwnFolder('banners', file);
 }
 
 export async function uploadGroupImage(file: File, groupId: string): Promise<string> {
-  const ext = file.name.split('.').pop();
-  const path = `groups/${groupId}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('listings').upload(path, file);
-  if (error) throw error;
-  const { data: { publicUrl } } = supabase.storage.from('listings').getPublicUrl(path);
-  return publicUrl;
+  return uploadToOwnFolder(`groups/${groupId}`, file);
 }
 
-export async function uploadBackground(file: File, userId: string): Promise<string> {
-  const ext = file.name.split('.').pop();
-  const path = `backgrounds/${userId}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from('listings').upload(path, file);
-  if (error) throw error;
-  const { data: { publicUrl } } = supabase.storage.from('listings').getPublicUrl(path);
-  return publicUrl;
+export async function uploadBackground(file: File, _userId?: string): Promise<string> {
+  return uploadToOwnFolder('backgrounds', file);
 }

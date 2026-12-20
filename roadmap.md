@@ -9,3 +9,7 @@
 - [x] Administration : rubrique « Page d'accueil » (bannières, éléments des colonnes 3 et 4, groupes choisis, image de publicité, annonce)
 - [x] Tableau de bord agent : rubriques dans la page, menu fixe
 - [x] Profil sans onglets ; « Mes annonces » dans Business → Tableau ; colonne 4 de l'accueil fixe
+- [x] Accueil : colonne de navigation (menus fusionnés), bandeau de confiance en colonne 4, nouveaux éléments à cocher
+- [x] Annonces Zwandako ouvertes en fenêtre dans Whathouse
+- [x] Logo vert du slider dans la barre du haut et les tableaux de bord
+- [x] Envoi d'images (bannières, groupes, photo de profil, fond) réparé

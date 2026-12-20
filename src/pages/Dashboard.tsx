@@ -15,7 +15,7 @@ import { useSiteBlocks, heroOf } from '@/hooks/use-site-blocks';
 import { MyListingsPanel } from '@/components/profile/MyListingsPanel';
 import { AppearancePanel, HelpPanel, PrefsPanel, ProfileEditForm, SecurityPanel } from '@/components/profile/SettingsPanels';
 import OffreImmo from '@/pages/OffreImmo';
-import { WhathouseLogo } from '@/components/DesktopHeader';
+import { BrandLogo } from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
 import heroAsset from '@/assets/dashboard-hero.jpg.asset.json';
 
@@ -292,9 +292,8 @@ export default function Dashboard() {
     <div className="flex min-h-[100dvh] bg-background">
       {/* Menu latéral — toujours visible sur grand écran */}
       <aside className="hidden lg:flex w-[244px] shrink-0 sticky top-0 h-[100dvh] flex-col bg-navy text-navy-foreground">
-        <Link to="/" className="flex items-center gap-3.5 px-6 pt-6 pb-6">
-          <WhathouseLogo className="h-11 w-11" />
-          <span className="text-[19px] font-semibold">Whathouse</span>
+        <Link to="/" className="px-4 pt-5 pb-5" aria-label="Whathouse — accueil">
+          <BrandLogo onDark className="h-[48px]" />
         </Link>
         <nav className="px-2.5 space-y-1 overflow-y-auto no-scrollbar pb-4" aria-label="Menu du tableau de bord">
           <Link to="/" className="flex items-center gap-4 h-11 px-5 rounded-lg text-[15px] text-navy-foreground/90 hover:bg-navy-foreground/10 transition-colors">

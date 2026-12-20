@@ -13,6 +13,7 @@ import { getHomeGroupIds } from '@/hooks/use-home-groups';
 import { useFeaturedProperties, useConseils } from '@/hooks/use-zwandako-content';
 import { useIsDesktop } from '@/hooks/use-desktop';
 import { HomeDesktop } from '@/components/home/HomeDesktop';
+import { ZwandakoPropertyDialog } from '@/components/home/ZwandakoPropertyDialog';
 
 
 function normPhone(p: string): string {
@@ -149,6 +150,7 @@ function useSearchProperties(search: string) {
 
 function FeaturedProperties() {
   const { data: properties, isLoading } = useFeaturedProperties();
+  const [openProperty, setOpenProperty] = useState<any>(null);
 
   if (isLoading) {
     return (
@@ -168,6 +170,7 @@ function FeaturedProperties() {
         <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">À la une sur Zwandako</h2>
         <a href="https://zwandako.com" target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-primary">Voir tout →</a>
       </div>
+      <ZwandakoPropertyDialog property={openProperty} onClose={() => setOpenProperty(null)} />
       <div className="flex gap-3 overflow-x-auto no-scrollbar px-3 pb-1">
         {properties.map((p: any) => {
           const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url
@@ -176,17 +179,17 @@ function FeaturedProperties() {
           const title = p.title?.rendered?.replace(/<[^>]+>/g, '') || 'Propriété';
           const author = p._embedded?.author?.[0]?.name || p.author_name || 'Auteur Zwandako';
           return (
-            <a key={p.id} href={p.link} target="_blank" rel="noopener noreferrer"
-              className="shrink-0 w-44 overflow-hidden bg-card border border-border shadow-md hover:shadow-lg transition">
+            <article key={p.id} className="relative shrink-0 w-44 overflow-hidden bg-card border border-border shadow-md hover:shadow-lg transition">
+              <button type="button" onClick={() => setOpenProperty(p)} aria-label={`Ouvrir l'annonce : ${title}`} className="absolute inset-0 z-[1]" />
               <div className="h-28 w-full overflow-hidden bg-muted">
                 <img src={img} alt={title} className="h-full w-full object-cover" loading="lazy" />
               </div>
               <div className="p-2">
                 <p className="text-xs font-semibold text-foreground line-clamp-2 leading-tight">{title}</p>
                 <p className="text-[10px] text-muted-foreground font-medium mt-1 truncate">Par {author}</p>
-                <p className="text-[10px] text-primary font-bold mt-1">Voir l'annonce →</p>
+                <a href={p.link} target="_blank" rel="noopener noreferrer" className="relative z-[2] inline-block text-[10px] text-primary font-bold mt-1 py-1">Voir l'annonce →</a>
               </div>
-            </a>
+            </article>
           );
         })}
       </div>
@@ -408,6 +411,7 @@ export default function Index() {
   // Grand écran : la recherche vient de la barre du haut (?q=...)
   useEffect(() => { setSearch(qParam); }, [qParam]);
   const [selectedContact, setSelectedContact] = useState<any>(null);
+  const [openProperty, setOpenProperty] = useState<any>(null);
 
 
 
@@ -526,8 +530,8 @@ export default function Index() {
               const title = p.title?.rendered?.replace(/<[^>]+>/g, '') || 'Propriété';
               const dateStr = new Date(item.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
               return (
-                <a key={item.id} href={p.link} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
+                <button key={item.id} type="button" onClick={() => setOpenProperty(p)}
+                  className="w-full text-left flex items-center gap-3 p-2 rounded-xl bg-card border border-border hover:bg-muted/50 transition">
                   <div className="h-14 w-14 rounded-lg overflow-hidden bg-muted shrink-0">
                     {img && <img src={img} alt={title} className="h-full w-full object-cover" loading="lazy" />}
                   </div>
@@ -538,9 +542,10 @@ export default function Index() {
                       <p className="text-[10px] text-muted-foreground">{dateStr}</p>
                     </div>
                   </div>
-                </a>
+                </button>
               );
             })}
+            <ZwandakoPropertyDialog property={openProperty} onClose={() => setOpenProperty(null)} />
           </div>
         );
   })() : null;

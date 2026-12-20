@@ -36,6 +36,13 @@
       "when": 1797701000471,
       "tag": "0004_site_blocks_home_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797761937287,
+      "tag": "0005_site_blocks_more_types",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { uploadBannerImage } from '@/hooks/use-data';
 import {
-  BLOCK_TYPES, DEFAULT_BLOCKS, blocksOf, useAllSiteBlocks, useDeleteSiteBlock, useSaveSiteBlock,
+  ACTION_BLOCKS, BLOCK_TYPES, DEFAULT_BLOCKS, blocksOf, useAllSiteBlocks, useDeleteSiteBlock, useSaveSiteBlock,
   type BlockType, type SiteBlock, type Zone,
 } from '@/hooks/use-site-blocks';
 import { toast } from '@/hooks/use-toast';
@@ -137,7 +137,8 @@ function BlockRow({ b, index, count, otherLabel, onMove, onSwitchColumn }: {
   useEffect(() => { setTitle(b.title); setConfig(b.config || {}); }, [b.title, JSON.stringify(b.config)]);
   const dirty = title !== b.title || JSON.stringify(config) !== JSON.stringify(b.config || {});
   const set = (key: string, value: any) => setConfig(c => ({ ...c, [key]: value }));
-  const hasTitle = b.type !== 'vedette' && b.type !== 'slider';
+  const hasTitle = b.type !== 'vedette' && b.type !== 'slider' && b.type !== 'confiance';
+  const action = ACTION_BLOCKS[b.type];
   const icon = 'h-8 w-8 rounded-lg flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-30';
 
   return (
@@ -168,6 +169,12 @@ function BlockRow({ b, index, count, otherLabel, onMove, onSwitchColumn }: {
         <div>
           <label className={label} htmlFor={`t-${b.id}`}>Titre affiché</label>
           <input id={`t-${b.id}`} value={title} onChange={e => setTitle(e.target.value)} maxLength={80} className={input} />
+        </div>
+      )}
+      {action && (
+        <div>
+          <label className={label} htmlFor={`s-${b.id}`}>Sous-titre</label>
+          <input id={`s-${b.id}`} value={config.text ?? ''} onChange={e => set('text', e.target.value)} maxLength={80} placeholder={action.text} className={input} />
         </div>
       )}
       {b.type === 'groupes_choisis' && (
@@ -232,7 +239,7 @@ function ColumnEditor({ zone, heading, hint, otherZone, otherLabel, blocks, othe
   const add = () => {
     const meta = typeMeta(type)!;
     save.mutate(
-      { zone, type, title: meta.defaultTitle, config: {}, sort_order: blocks.length, active: true },
+      { zone, type, title: meta.defaultTitle, config: {}, sort_order: blocks.reduce((m, b) => Math.max(m, b.sort_order + 1), 0), active: true },
       { onSuccess: () => toast({ title: `« ${meta.label} » ajouté à ${heading}` }), onError: fail },
     );
   };
@@ -275,7 +282,7 @@ function ColumnEditor({ zone, heading, hint, otherZone, otherLabel, blocks, othe
   );
 }
 
-/** Administration : bannières et contenu des colonnes 3 et 4 de l'accueil. */
+/** Administration : bannières et contenu des colonnes 4 et 5 de l'accueil (la colonne 3 est le menu). */
 export function HomeLayoutSection() {
   const { data, isLoading, isError } = useAllSiteBlocks();
   if (isError) return <p className="text-sm text-destructive">La disposition de l'accueil n'a pas pu être chargée. Vérifiez votre connexion puis réessayez.</p>;
@@ -286,11 +293,12 @@ export function HomeLayoutSection() {
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground max-w-3xl">
         Cochez ce qui doit s'afficher sur l'accueil (grand écran), changez l'ordre avec les flèches et déplacez un élément d'une colonne à l'autre.
+        La colonne 1 est la barre du haut, la colonne 2 la bannière et la colonne 3 le menu de navigation.
         Les images du slider se gèrent dans « Slider d'accueil ».
       </p>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <ColumnEditor zone="home_col3" heading="Colonne 3" hint="Grande colonne de gauche, sous la bannière." otherZone="home_col4" otherLabel="Colonne 4" blocks={col3} otherCount={col4.length} />
-        <ColumnEditor zone="home_col4" heading="Colonne 4" hint="Colonne étroite de droite, toujours visible pendant le défilement." otherZone="home_col3" otherLabel="Colonne 3" blocks={col4} otherCount={col3.length} />
+        <ColumnEditor zone="home_col3" heading="Colonne 4" hint="Grande colonne du milieu, entre le menu et la colonne de droite." otherZone="home_col4" otherLabel="Colonne 5" blocks={col3} otherCount={col4.reduce((m, b) => Math.max(m, b.sort_order + 1), 0)} />
+        <ColumnEditor zone="home_col4" heading="Colonne 5" hint="Colonne étroite de droite, toujours visible pendant le défilement." otherZone="home_col3" otherLabel="Colonne 4" blocks={col4} otherCount={col3.reduce((m, b) => Math.max(m, b.sort_order + 1), 0)} />
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
         <HeroEditor

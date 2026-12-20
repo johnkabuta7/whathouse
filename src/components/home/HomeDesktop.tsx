@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Users, UserPlus, Megaphone, Share2, Handshake, ChevronRight, ArrowRight, Play, Plus, MapPin,
@@ -10,6 +10,10 @@ import { useZwandakoLeads, leadTitle, leadCity } from '@/hooks/use-zwandako-lead
 import { WhathouseLogo } from '@/components/DesktopHeader';
 import heroAsset from '@/assets/home-hero.jpg.asset.json';
 import { useSiteBlocks, blocksOf, heroOf, safeHref, usePromotedGroups, type SiteBlock } from '@/hooks/use-site-blocks';
+import { ACTION_BLOCKS } from '@/hooks/use-site-blocks';
+import { HomeSideNav } from '@/components/home/HomeSideNav';
+import { ZwandakoPropertyDialog, propertyInfo } from '@/components/home/ZwandakoPropertyDialog';
+import { htmlToText } from '@/lib/html';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -26,14 +30,17 @@ type Props = {
   vedette: ReactNode;
 };
 
-const strip = (html?: string) => (html || '').replace(/<[^>]+>/g, '').trim();
+const strip = htmlToText;
 
-const QUICK_ACTIONS = [
-  { icon: Users, title: 'Créer un groupe', text: 'Rassemblez votre réseau', href: '/create-group' },
-  { icon: UserPlus, title: 'Inviter des amis', text: 'Développez votre cercle', href: '/contacts' },
-  { icon: Megaphone, title: 'Publier une annonce', text: 'Partagez une opportunité', href: '/publish' },
-  { icon: Handshake, title: 'Rejoindre un groupe', text: 'Échangez avec des pros', href: '/contacts' },
-];
+/** Props de la page + ouverture d'une annonce Zwandako dans Whathouse. */
+type P = Props & { onOpenProperty: (p: any) => void };
+
+const ACTION_ICONS: Record<string, any> = {
+  creer_groupe: Users, inviter_amis: UserPlus, publier_annonce: Megaphone, rejoindre_groupe: Handshake,
+};
+/** Petits éléments regroupés côte à côte dans la grande colonne. */
+const TILE_TYPES = ['creer_groupe', 'inviter_amis', 'publier_annonce', 'rejoindre_groupe', 'nouvelle_annonce', 'client_interesse'];
+const tileCls = 'group flex items-center gap-3.5 bg-card rounded-2xl shadow-md p-4 text-left hover:shadow-lg transition-shadow min-w-0';
 
 const TRUST = [
   { icon: ShieldCheck, l1: 'Un réseau de confiance', l2: 'entre professionnels' },
@@ -54,27 +61,24 @@ function SectionTitle({ icon, title, linkLabel, href, external }: { icon?: React
   );
 }
 
-function ZwandakoGrid({ compact }: { compact?: boolean }) {
+const autoGrid = 'grid gap-5 grid-cols-[repeat(auto-fill,minmax(210px,1fr))]';
+
+function ZwandakoGrid({ compact, onOpen }: { compact?: boolean; onOpen: (p: any) => void }) {
   const { data: properties, isLoading } = useFeaturedProperties();
   if (isLoading) {
-    return <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-3')}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[270px] rounded-none" />)}</div>;
+    return <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[270px] rounded-none" />)}</div>;
   }
   if (!properties || properties.length === 0) {
     return <p className="text-sm text-muted-foreground py-6">Les annonces Zwandako ne sont pas disponibles pour le moment.</p>;
   }
   return (
-    <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-2 xl:grid-cols-3')}>
+    <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>
       {properties.slice(0, compact ? 3 : 6).map((p: any) => {
-        const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
-        const title = strip(p.title?.rendered) || 'Propriété';
-        const author = p._embedded?.author?.[0]?.name || p.author_name || 'Auteur Zwandako';
-        const terms: any[] = (p._embedded?.['wp:term'] || []).flat();
-        const type = terms.find(t => t.taxonomy === 'property_type')?.name;
-        const status = terms.find(t => t.taxonomy === 'property_status')?.name;
-        const place = terms.filter(t => /city|area|state/.test(t.taxonomy || '')).map(t => t.name).slice(0, 2).join(', ');
+        const { img, title, author, type, status, place, link } = propertyInfo(p);
         return (
-          <a key={p.id} href={p.link} target="_blank" rel="noopener noreferrer"
-            className="group flex flex-col bg-card border border-border shadow-md hover:shadow-xl transition-shadow overflow-hidden">
+          <article key={p.id} className="group relative flex flex-col bg-card border border-border shadow-md hover:shadow-xl transition-shadow overflow-hidden">
+            {/* Toute la carte ouvre l'annonce dans Whathouse ; seul le bouton mène à Zwandako. */}
+            <button type="button" onClick={() => onOpen(p)} aria-label={`Ouvrir l'annonce : ${title}`} className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" />
             <div className="relative h-[124px] bg-muted overflow-hidden">
               {img && <img src={img} alt={title} loading="lazy" className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500" />}
               <span className="absolute top-2 left-2 flex items-center gap-1.5 bg-primary text-primary-foreground text-[11px] font-semibold px-2 py-1">
@@ -88,17 +92,18 @@ function ZwandakoGrid({ compact }: { compact?: boolean }) {
                   <MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{[place, type].filter(Boolean).join(' · ')}</span>
                 </p>
               )}
-              <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+              <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2 min-w-0">
                   <span className="h-7 w-7 rounded-full bg-navy text-navy-foreground text-[11px] font-bold flex items-center justify-center shrink-0">{author[0]?.toUpperCase()}</span>
                   <span className="text-[13px] text-foreground truncate">{author}</span>
                 </span>
-                <span className="shrink-0 flex items-center gap-1.5 text-[12px] font-semibold text-primary border border-primary/40 rounded-lg px-2.5 py-1.5 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <a href={link} target="_blank" rel="noopener noreferrer"
+                  className="relative z-[2] shrink-0 flex items-center gap-1.5 text-[12px] font-semibold text-primary border border-primary/40 rounded-lg px-2.5 py-1.5 hover:bg-primary hover:text-primary-foreground transition-colors">
                   Voir l'annonce<ArrowRight className="h-3.5 w-3.5" />
-                </span>
+                </a>
               </div>
             </div>
-          </a>
+          </article>
         );
       })}
     </div>
@@ -108,13 +113,13 @@ function ZwandakoGrid({ compact }: { compact?: boolean }) {
 function PostsGrid({ compact }: { compact?: boolean }) {
   const { data: posts, isLoading } = useConseils();
   if (isLoading) {
-    return <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-3')}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] rounded-none" />)}</div>;
+    return <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>{[1, 2, 3].map(i => <Skeleton key={i} className="h-[250px] rounded-none" />)}</div>;
   }
   if (!posts || posts.length === 0) {
     return <p className="text-sm text-muted-foreground py-6">Les conseils immobiliers ne sont pas disponibles pour le moment.</p>;
   }
   return (
-    <div className={cn('grid gap-5', compact ? 'grid-cols-1' : 'grid-cols-2 xl:grid-cols-3')}>
+    <div className={compact ? 'grid gap-5 grid-cols-1' : autoGrid}>
       {posts.slice(0, compact ? 3 : 6).map((p: any) => {
         const img = p._embedded?.['wp:featuredmedia']?.[0]?.source_url || p.jetpack_featured_media_url;
         const title = strip(p.title?.rendered);
@@ -179,10 +184,85 @@ function PromotedGroups({ ids, signedIn, wide }: { ids: string[]; signedIn: bool
   );
 }
 
+function MonGroupeCard({ signedIn, contacts, title, className }: { signedIn: boolean; contacts: any[]; title: string; className?: string }) {
+  const shown = contacts.slice(0, 4);
+  const rows = [
+    { icon: UserPlus, label: 'Inviter des amis', href: '/contacts' },
+    { icon: Megaphone, label: 'Publier une annonce', href: '/publish' },
+    { icon: Share2, label: 'Partager avec le groupe', href: '/contacts' },
+  ];
+  return (
+    <div className={className}>
+      <div className="flex items-center gap-2.5 mb-3">
+        <WhathouseLogo className="h-7 w-7 text-navy dark:text-foreground" />
+        <p className="text-[19px] font-bold text-navy dark:text-foreground truncate">{title}</p>
+        <span className="text-[12px] font-semibold text-success bg-success/15 px-2 py-0.5 rounded-md">Actif</span>
+      </div>
+      {signedIn && shown.length > 0 && (
+        <div className="flex items-center gap-1.5 mb-3">
+          {shown.map(c => (
+            <span key={c.user_id} className="h-12 w-12 rounded-full bg-primary/10 text-primary overflow-hidden flex items-center justify-center text-sm font-bold">
+              {c.avatar_url ? <img src={c.avatar_url} alt="" className="h-full w-full object-cover" /> : (c.first_name?.[0] || '?')}
+            </span>
+          ))}
+          {contacts.length > shown.length && (
+            <span className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">+{contacts.length - shown.length}</span>
+          )}
+        </div>
+      )}
+      <div className="space-y-0.5">
+        {rows.map(r => (
+          <Link key={r.label} to={r.href} className="flex items-center gap-3.5 px-2 py-1.5 rounded-lg text-[15px] text-navy dark:text-foreground hover:bg-primary/10 transition-colors">
+            <r.icon className="h-5 w-5 text-primary" />{r.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Dernière annonce publiée sur Zwandako : s'ouvre dans Whathouse. */
+function LatestPropertyTile({ title, className, onOpen }: { title: string; className: string; onOpen: (p: any) => void }) {
+  const { data: properties } = useFeaturedProperties();
+  const prop = properties?.[0];
+  if (!prop) return null;
+  const info = propertyInfo(prop);
+  return (
+    <button type="button" onClick={() => onOpen(prop)} className={className}>
+      <span className="h-[62px] w-[68px] rounded-xl bg-muted overflow-hidden shrink-0">
+        {info.img && <img src={info.img} alt="" className="h-full w-full object-cover" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[15px] font-bold text-navy dark:text-foreground">{title}</span>
+        <span className="block text-[13px] text-muted-foreground line-clamp-2 leading-snug">{info.title}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Dernière demande de client reçue. */
+function LatestLeadTile({ title, className }: { title: string; className: string }) {
+  const { data: leads } = useZwandakoLeads(40, true);
+  const lead = leads?.[0];
+  if (!lead) return null;
+  return (
+    <Link to="/offre-immo" className={className}>
+      <span className="h-[58px] w-[58px] rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <Handshake className="h-7 w-7" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[15px] font-bold text-navy dark:text-foreground">{title}</span>
+        <span className="block text-[13px] text-muted-foreground truncate">{leadTitle(lead)}</span>
+        <span className="block text-[13px] text-muted-foreground truncate">{leadCity(lead)}</span>
+      </span>
+    </Link>
+  );
+}
+
 const boxCls = 'bg-card rounded-2xl shadow-md';
 
-/** Un élément coché par l'administrateur, rendu dans la colonne large (3) ou étroite (4). */
-function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: Props }) {
+/** Un élément coché par l'administrateur, rendu dans la grande colonne (4) ou la colonne étroite (5). */
+function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: P }) {
   const pad = wide ? 'p-6' : 'p-5';
   const { signedIn, contacts, groups, groupsLoading, unreadCounts, requestCounts, onSelectContact } = p;
   switch (b.type) {
@@ -190,7 +270,7 @@ function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: Props }) {
       return (
         <section className={cn(boxCls, pad)}>
           <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title={b.title || 'À la une sur Zwandako'} linkLabel={wide ? 'Voir toutes les annonces' : 'Tout voir'} href="https://zwandako.com" external />
-          <ZwandakoGrid compact={!wide} />
+          <ZwandakoGrid compact={!wide} onOpen={p.onOpenProperty} />
         </section>
       );
     case 'vedette':
@@ -305,88 +385,93 @@ function Block({ b, wide, p }: { b: SiteBlock; wide: boolean; p: Props }) {
           </div>
         </section>
       );
+    case 'creer_groupe':
+    case 'inviter_amis':
+    case 'publier_annonce':
+    case 'rejoindre_groupe': {
+      const Icon = ACTION_ICONS[b.type];
+      const meta = ACTION_BLOCKS[b.type]!;
+      return (
+        <Link to={meta.href} className={tileCls}>
+          <Icon className="h-9 w-9 text-primary shrink-0" strokeWidth={2.2} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold text-navy dark:text-foreground truncate">{b.title}</span>
+            <span className="block text-[13px] text-muted-foreground truncate">{b.config?.text ?? meta.text}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-navy dark:text-foreground shrink-0 group-hover:translate-x-1 transition-transform" />
+        </Link>
+      );
+    }
+    case 'nouvelle_annonce':
+      return <LatestPropertyTile title={b.title || 'Nouvelle annonce'} className={tileCls} onOpen={p.onOpenProperty} />;
+    case 'client_interesse':
+      return <LatestLeadTile title={b.title || 'Client intéressé'} className={tileCls} />;
+    case 'mon_groupe':
+      return <MonGroupeCard signedIn={signedIn} contacts={contacts} title={b.title || 'Mon groupe'} className={cn(boxCls, pad)} />;
+    case 'confiance':
+      return (
+        <div className={cn(boxCls, 'grid gap-y-4 py-4', wide ? 'grid-cols-2 2xl:grid-cols-4 2xl:divide-x divide-border' : 'grid-cols-1')}>
+          {TRUST.map(t => (
+            <div key={t.l1} className={cn('flex items-center gap-4 px-5', wide && '2xl:justify-center')}>
+              <t.icon className="h-9 w-9 text-primary shrink-0" strokeWidth={1.8} />
+              <p className="text-[14px] leading-snug text-navy dark:text-foreground">{t.l1}<br />{t.l2}</p>
+            </div>
+          ))}
+        </div>
+      );
     default:
       return null;
   }
 }
 
-function HeroCards({ signedIn, contacts }: { signedIn: boolean; contacts: any[] }) {
-  const { data: properties } = useFeaturedProperties();
-  const { data: leads } = useZwandakoLeads(40, true);
-  const prop = properties?.[0];
-  const lead = leads?.[0];
-  const propImg = prop?._embedded?.['wp:featuredmedia']?.[0]?.source_url || prop?.jetpack_featured_media_url;
-  const shown = contacts.slice(0, 4);
-  const rows = [
-    { icon: UserPlus, label: 'Inviter des amis', href: '/contacts' },
-    { icon: Megaphone, label: 'Publier une annonce', href: '/publish' },
-    { icon: Share2, label: 'Partager avec le groupe', href: '/contacts' },
-  ];
+/** Les éléments d'une colonne ; dans la grande colonne, les petits éléments voisins se placent côte à côte. */
+function Column({ blocks, wide, p }: { blocks: SiteBlock[]; wide: boolean; p: P }) {
+  if (!wide) return <>{blocks.map(b => <Block key={b.id} b={b} wide={false} p={p} />)}</>;
+  const rows: SiteBlock[][] = [];
+  for (const b of blocks) {
+    const last = rows[rows.length - 1];
+    if (TILE_TYPES.includes(b.type) && last && TILE_TYPES.includes(last[0].type)) last.push(b);
+    else rows.push([b]);
+  }
+  return (
+    <>
+      {rows.map(row => (TILE_TYPES.includes(row[0].type)
+        ? <div key={row[0].id} className="grid gap-4 grid-cols-2 2xl:grid-cols-4 empty:hidden">{row.map(b => <Block key={b.id} b={b} wide p={p} />)}</div>
+        : <Block key={row[0].id} b={row[0]} wide p={p} />))}
+    </>
+  );
+}
+
+const floatCls = 'flex items-center gap-3.5 bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-3.5 text-left hover:-translate-y-0.5 transition-transform';
+
+/** Cartes posées sur la bannière ; une carte que l'administrateur a placée dans une colonne n'y est pas répétée. */
+function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: boolean; contacts: any[]; shown: (type: string) => boolean; onOpenProperty: (p: any) => void }) {
   return (
     <div className="hidden xl:flex absolute right-9 top-11 items-start gap-10 2xl:right-16">
-      <div className="w-[296px] bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-5">
-        <div className="flex items-center gap-2.5 mb-3">
-          <WhathouseLogo className="h-7 w-7 text-navy dark:text-foreground" />
-          <p className="text-[19px] font-bold text-navy dark:text-foreground">Mon groupe</p>
-          <span className="text-[12px] font-semibold text-success bg-success/15 px-2 py-0.5 rounded-md">Actif</span>
-        </div>
-        {signedIn && shown.length > 0 && (
-          <div className="flex items-center gap-1.5 mb-3">
-            {shown.map(c => (
-              <span key={c.user_id} className="h-12 w-12 rounded-full bg-primary/10 text-primary overflow-hidden flex items-center justify-center text-sm font-bold">
-                {c.avatar_url ? <img src={c.avatar_url} alt="" className="h-full w-full object-cover" /> : (c.first_name?.[0] || '?')}
-              </span>
-            ))}
-            {contacts.length > shown.length && (
-              <span className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">+{contacts.length - shown.length}</span>
-            )}
-          </div>
-        )}
-        <div className="space-y-0.5">
-          {rows.map(r => (
-            <Link key={r.label} to={r.href} className="flex items-center gap-3.5 px-2 py-1.5 rounded-lg text-[15px] text-navy dark:text-foreground hover:bg-primary/10 transition-colors">
-              <r.icon className="h-5 w-5 text-primary" />{r.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-
+      {shown('mon_groupe') && (
+        <MonGroupeCard signedIn={signedIn} contacts={contacts} title="Mon groupe" className="hidden 2xl:block w-[296px] bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-5" />
+      )}
       <div className="flex flex-col gap-7 w-[300px]">
-        {prop && (
-          <a href={prop.link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3.5 bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-3.5 hover:-translate-y-0.5 transition-transform">
-            <span className="h-[62px] w-[68px] rounded-xl bg-muted overflow-hidden shrink-0">
-              {propImg && <img src={propImg} alt="" className="h-full w-full object-cover" />}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold text-navy dark:text-foreground">Nouvelle annonce</span>
-              <span className="block text-[13px] text-muted-foreground line-clamp-2 leading-snug">{strip(prop.title?.rendered)}</span>
-            </span>
-          </a>
-        )}
-        {lead && (
-          <Link to="/offre-immo" className="flex items-center gap-3.5 bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-3.5 ml-4 hover:-translate-y-0.5 transition-transform">
-            <span className="h-[58px] w-[58px] rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Handshake className="h-7 w-7" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[15px] font-bold text-navy dark:text-foreground">Client intéressé</span>
-              <span className="block text-[13px] text-muted-foreground truncate">{leadTitle(lead)}</span>
-              <span className="block text-[13px] text-muted-foreground truncate">{leadCity(lead)}</span>
-            </span>
-          </Link>
-        )}
+        {shown('nouvelle_annonce') && <LatestPropertyTile title="Nouvelle annonce" className={floatCls} onOpen={onOpenProperty} />}
+        {shown('client_interesse') && <LatestLeadTile title="Client intéressé" className={cn(floatCls, 'ml-4')} />}
       </div>
     </div>
   );
 }
 
-/** Accueil plein écran : Colonne 2 (bannière), actions, Colonne 3 (annonces) et Colonne 4 (groupes). */
+/**
+ * Accueil plein écran : Colonne 1 (barre du haut), Colonne 2 (bannière), puis côte à côte
+ * Colonne 3 (menu), Colonne 4 (contenu) et Colonne 5 (colonne de droite).
+ */
 export function HomeDesktop(props: Props) {
   const { signedIn, contacts, isSearching, searchNode } = props;
   const { blocks } = useSiteBlocks();
+  const [openProperty, setOpenProperty] = useState<any>(null);
+  const p: P = { ...props, onOpenProperty: setOpenProperty };
   const hero = heroOf(blocks, 'home_hero');
-  const col3 = blocksOf(blocks, 'home_col3');
-  const col4 = blocksOf(blocks, 'home_col4');
+  const main = blocksOf(blocks, 'home_col3');
+  const side = blocksOf(blocks, 'home_col4');
+  const placed = new Set([...main, ...side].map(b => b.type as string));
 
   return (
     <div className="min-h-full bg-background animate-fade-in" data-no-swipe>
@@ -395,8 +480,8 @@ export function HomeDesktop(props: Props) {
         <img src={hero.config?.image_url || heroAsset.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-background via-background/75 to-transparent w-[62%]" />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent" />
-        <div className="relative mx-auto max-w-[1680px] h-full px-9">
-          <div className="pl-12 pt-8 max-w-[640px]">
+        <div className="relative mx-auto max-w-[1680px] h-full px-6 xl:px-9">
+          <div className="pl-6 xl:pl-12 pt-8 max-w-[640px]">
             <h1 className="text-[64px] leading-[1.05] font-extrabold tracking-tight text-navy dark:text-foreground">{hero.title}</h1>
             <p className="mt-2 text-[34px] leading-[1.2] font-bold text-navy dark:text-foreground">
               {hero.config?.tagline} <span className="text-primary">{hero.config?.highlight}</span>
@@ -413,54 +498,33 @@ export function HomeDesktop(props: Props) {
               </Link>
             </div>
           </div>
-          <HeroCards signedIn={signedIn} contacts={contacts} />
+          <HeroCards signedIn={signedIn} contacts={contacts} shown={t => !placed.has(t)} onOpenProperty={setOpenProperty} />
         </div>
       </section>
 
-      <div className="relative mx-auto max-w-[1680px] px-9 pb-8 -mt-3 space-y-4">
-        {/* Actions rapides */}
-        <nav className="bg-card rounded-2xl shadow-md grid grid-cols-4 divide-x divide-border py-4" aria-label="Actions rapides">
-          {QUICK_ACTIONS.map(a => (
-            <Link key={a.title} to={a.href} className="group flex items-center gap-5 px-8 xl:px-12">
-              <a.icon className="h-10 w-10 text-primary shrink-0" strokeWidth={2.2} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold text-navy dark:text-foreground truncate">{a.title}</span>
-                <span className="block text-[13px] text-muted-foreground truncate">{a.text}</span>
-              </span>
-              <ChevronRight className="h-5 w-5 text-navy dark:text-foreground group-hover:translate-x-1 transition-transform" />
-            </Link>
-          ))}
-        </nav>
+      <div className="relative mx-auto max-w-[1680px] px-6 xl:px-9 pb-8 pt-1 grid grid-cols-[208px_minmax(0,1fr)_296px] xl:grid-cols-[232px_minmax(0,1fr)_340px] 2xl:grid-cols-[250px_minmax(0,1fr)_400px] gap-5 xl:gap-6 items-start">
+        {/* Colonne 3 — menu, toujours visible */}
+        <HomeSideNav signedIn={signedIn} />
 
-        <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-8 items-start">
-          {/* Colonne 3 */}
-          <div className="space-y-4 min-w-0">
-            {isSearching ? (
-              <section className="bg-card rounded-2xl shadow-md p-6">
-                <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title="Résultats de recherche" />
-                {searchNode}
-              </section>
-            ) : (
-              col3.map(b => <Block key={b.id} b={b} wide p={props} />)
-            )}
-          </div>
-
-          {/* Colonne 4 — reste visible pendant le défilement */}
-          <aside className="sticky top-4 self-start space-y-4 max-h-[calc(100dvh-76px-2rem)] overflow-y-auto no-scrollbar px-1 -mx-1 pb-2">
-            {col4.map(b => <Block key={b.id} b={b} wide={false} p={props} />)}
-          </aside>
+        {/* Colonne 4 — contenu */}
+        <div className="space-y-4 min-w-0">
+          {isSearching ? (
+            <section className="bg-card rounded-2xl shadow-md p-6">
+              <SectionTitle icon={<WhathouseLogo className="h-7 w-7" />} title="Résultats de recherche" />
+              {searchNode}
+            </section>
+          ) : (
+            <Column blocks={main} wide p={p} />
+          )}
         </div>
 
-        {/* Bandeau de confiance */}
-        <div className="bg-card rounded-2xl shadow-md grid grid-cols-4 divide-x divide-border py-4">
-          {TRUST.map(t => (
-            <div key={t.l1} className="flex items-center justify-center gap-5 px-6">
-              <t.icon className="h-9 w-9 text-primary shrink-0" strokeWidth={1.8} />
-              <p className="text-[14px] leading-snug text-navy dark:text-foreground">{t.l1}<br />{t.l2}</p>
-            </div>
-          ))}
-        </div>
+        {/* Colonne 5 — reste visible pendant le défilement */}
+        <aside className="sticky top-4 self-start space-y-4 max-h-[calc(100dvh-76px-2rem)] overflow-y-auto no-scrollbar px-1 -mx-1 pb-2">
+          <Column blocks={side} wide={false} p={p} />
+        </aside>
       </div>
+
+      <ZwandakoPropertyDialog property={openProperty} onClose={() => setOpenProperty(null)} />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Home, Megaphone, Users, Building2, LayoutDashboard, Search, Bell } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyGroupJoinRequestCounts, useUnreadCounts } from '@/hooks/use-data';
+import { BrandLogo } from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
 
 const NAV = [
@@ -56,12 +57,12 @@ export function DesktopHeader() {
   return (
     <header className="hidden lg:block shrink-0 sticky top-0 z-50 bg-card/95 backdrop-blur border-b border-border">
       <div className="mx-auto max-w-[1680px] h-[76px] px-9 flex items-center gap-8">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0 text-primary">
-          <WhathouseLogo className="h-11 w-11" />
-          <span className="text-[28px] font-bold tracking-tight text-navy dark:text-foreground">Whathouse</span>
+        <Link to="/" className="shrink-0" aria-label="Whathouse — accueil">
+          <BrandLogo className="h-[46px]" />
         </Link>
 
-        <nav className="flex items-stretch gap-7 xl:gap-9 h-full ml-6 xl:ml-12">
+        {/* Sur l'accueil, la navigation est dans la colonne de gauche : pas de menu en double. */}
+        {pathname !== '/' && <nav className="flex items-stretch gap-5 xl:gap-8 h-full ml-2 xl:ml-8" aria-label="Menu principal">
           {NAV.map(item => {
             const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
             return (
@@ -69,7 +70,7 @@ export function DesktopHeader() {
                 key={item.href}
                 to={item.href}
                 className={cn(
-                  'relative flex items-center gap-2 text-[15px] font-medium whitespace-nowrap transition-colors',
+                  'relative flex items-center gap-2 text-[14px] xl:text-[15px] font-medium whitespace-nowrap transition-colors',
                   active ? 'text-primary' : 'text-navy dark:text-foreground hover:text-primary',
                 )}
               >
@@ -79,7 +80,7 @@ export function DesktopHeader() {
               </Link>
             );
           })}
-        </nav>
+        </nav>}
 
         <form
           onSubmit={e => { e.preventDefault(); goSearch(q, false); }}

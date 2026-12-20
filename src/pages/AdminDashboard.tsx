@@ -13,7 +13,7 @@ import {
 } from '@/hooks/use-data';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { WhathouseLogo } from '@/components/DesktopHeader';
+import { BrandLogo } from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
 import { HomeLayoutSection } from '@/components/admin/HomeLayoutSection';
 
@@ -116,9 +116,8 @@ export default function AdminDashboard() {
   return (
     <div className="flex min-h-[100dvh] bg-background">
       <aside className="hidden lg:flex w-[244px] shrink-0 sticky top-0 h-[100dvh] flex-col bg-navy text-navy-foreground">
-        <Link to="/" className="flex items-center gap-3.5 px-6 pt-6 pb-6">
-          <WhathouseLogo className="h-11 w-11" />
-          <span className="text-[19px] font-semibold">Whathouse</span>
+        <Link to="/" className="px-4 pt-5 pb-5" aria-label="Whathouse — accueil">
+          <BrandLogo onDark className="h-[48px]" />
         </Link>
         <nav className="px-2.5 space-y-1 overflow-y-auto no-scrollbar pb-6">
           <Link to="/" className="flex items-center gap-4 h-11 px-5 rounded-lg text-[15px] text-navy-foreground/90 hover:bg-navy-foreground/10 transition-colors">
