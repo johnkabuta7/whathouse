@@ -453,13 +453,13 @@ const floatCls = 'flex items-center gap-3.5 bg-card/95 backdrop-blur rounded-2xl
 /** Cartes posées sur la bannière ; une carte que l'administrateur a placée dans une colonne n'y est pas répétée. */
 export function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: boolean; contacts: any[]; shown: (type: string) => boolean; onOpenProperty: (p: any) => void }) {
   return (
-    <div className="hidden xl:flex absolute right-9 top-11 items-start gap-10 2xl:right-16">
+    <div className="hidden xl:flex absolute right-9 top-11 short:top-5 items-start gap-10 2xl:right-16">
       {shown('mon_groupe') && (
-        <MonGroupeCard signedIn={signedIn} contacts={contacts} title="Mon groupe" className="hidden 2xl:block w-[296px] bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-5" />
+        <MonGroupeCard signedIn={signedIn} contacts={contacts} title="Mon groupe" className="hidden 2xl:block short:!hidden w-[296px] bg-card/95 backdrop-blur rounded-2xl shadow-2xl p-5" />
       )}
-      <div className="flex flex-col gap-7 w-[300px]">
+      <div className="flex flex-col gap-7 short:gap-3 w-[300px]">
         {shown('nouvelle_annonce') && <LatestPropertyTile title="Nouvelle annonce" className={floatCls} onOpen={onOpenProperty} />}
-        {shown('client_interesse') && <LatestLeadTile title="Client intéressé" className={cn(floatCls, 'ml-4')} />}
+        {shown('client_interesse') && <LatestLeadTile title="Client intéressé" className={cn(floatCls, 'ml-4 short:hidden')} />}
       </div>
     </div>
   );

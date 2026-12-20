@@ -43,6 +43,13 @@
       "when": 1797761937287,
       "tag": "0005_site_blocks_more_types",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797774281518,
+      "tag": "0006_appointments_and_take_reports",
+      "breakpoints": true
     }
   ]
 }

@@ -58,6 +58,49 @@ export type Database = {
         }
         Relationships: []
       }
+      appointments: {
+        Row: {
+          client_name: string | null
+          client_phone: string | null
+          created_at: string
+          done: boolean
+          id: string
+          location: string | null
+          notes: string | null
+          starts_at: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_name?: string | null
+          client_phone?: string | null
+          created_at?: string
+          done?: boolean
+          id?: string
+          location?: string | null
+          notes?: string | null
+          starts_at: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          client_name?: string | null
+          client_phone?: string | null
+          created_at?: string
+          done?: boolean
+          id?: string
+          location?: string | null
+          notes?: string | null
+          starts_at?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       cities: {
         Row: {
           created_at: string
@@ -609,6 +652,43 @@ export type Database = {
           link_url?: string | null
           sort_order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      take_reports: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          outcome: string
+          ref_id: string
+          source: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          outcome?: string
+          ref_id: string
+          source: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          outcome?: string
+          ref_id?: string
+          source?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

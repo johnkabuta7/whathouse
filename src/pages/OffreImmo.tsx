@@ -176,7 +176,7 @@ export default function OffreImmo() {
             return (
               <article key={l.lead_id} className="rounded-2xl bg-card border border-border p-4 shadow-sm flex flex-col min-w-0">
                 <div className="flex flex-wrap items-start gap-2 mb-3">
-                  <div className="flex flex-wrap gap-2 flex-1 min-w-0">
+                  <div className="flex flex-wrap gap-2 flex-1 min-w-0 lg:basis-full">
                     <span className="px-3 py-1 rounded-full border border-border text-xs font-medium text-foreground capitalize">{tx}</span>
                     <span className="px-3 py-1 rounded-full border border-border text-xs font-medium text-foreground inline-flex items-center gap-1 max-w-full">
                       <MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{leadCity(l)}</span>
@@ -184,7 +184,7 @@ export default function OffreImmo() {
                     {l.urgency && <span className="px-3 py-1 rounded-full bg-destructive/10 border border-destructive/30 text-xs font-medium text-destructive inline-flex items-center gap-1"><Zap className="h-3 w-3" />Urgent</span>}
                     {l.discreet && <span className="px-3 py-1 rounded-full bg-muted border border-border text-xs font-medium text-muted-foreground inline-flex items-center gap-1"><EyeOff className="h-3 w-3" />Discret</span>}
                   </div>
-                  <span className="text-xs text-muted-foreground shrink-0">{l.created_at_display || ''}</span>
+                  <span className="text-xs text-muted-foreground shrink-0 lg:basis-full lg:order-first">{l.created_at_display || ''}</span>
                 </div>
                 <h3 className="font-bold text-foreground">{leadTitle(l)}</h3>
                 <p className="text-primary font-bold text-lg mt-1">

@@ -13,3 +13,7 @@
 - [x] Annonces Zwandako ouvertes en fenêtre dans Whathouse
 - [x] Logo vert du slider dans la barre du haut et les tableaux de bord
 - [x] Envoi d'images (bannières, groupes, photo de profil, fond) réparé
+- [x] Menu (colonne 3) et colonne 5 avec la liste des groupes visibles sur toutes les pages ; menu lisible sans défiler
+- [x] Demandes en 3 colonnes ; Post immobilier en carrousel
+- [x] Calendrier de rendez-vous ; rapport sur les annonces et demandes prises ; boutons WhatsApp et Appel sur les annonces
+- [ ] Base de données : vérifier la pression, trouver la cause, optimiser ou agrandir (montrer le coût avant tout changement de taille)

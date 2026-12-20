@@ -13,6 +13,8 @@ export default {
       },
     },
     extend: {
+      // Écran peu haut (ordinateur portable) : la bannière se réduit pour laisser le menu lisible.
+      screens: { short: { raw: '(max-height: 820px)' } },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

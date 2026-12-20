@@ -155,12 +155,15 @@ export function Layout() {
   // groupes et à la une (colonne 5). Le menu et la colonne 5 restent toujours visibles.
   if (isDesktop && !pathname.startsWith('/admin')) {
     const isHome = pathname === '/';
-    const side = isHome ? 'sticky top-4 self-start max-h-[calc(100dvh-76px-2rem)]' : 'self-start max-h-full';
+    const side = isHome ? 'sticky top-4 self-start max-h-[calc(100cqh-2rem)]' : 'self-start max-h-full';
+    // Écran peu haut : sous la bannière, le menu tient dans la hauteur restante, sans défiler.
+    const navSide = isHome ? `${side} short:max-h-[calc(100cqh-200px-1.25rem)]` : side;
     return (
       <div className="wh-desktop-blue h-[100dvh] bg-background flex flex-col overflow-hidden">
         <InstallBanner />
         <DesktopHeader />
-        <div className={cn('flex-1 min-h-0', isHome && 'overflow-y-auto')}>
+        {/* La hauteur de cette zone (100cqh) sert de mesure au menu et à la colonne 5. */}
+        <div className={cn('flex-1 min-h-0 [container-type:size]', isHome && 'overflow-y-auto')}>
           {isHome && <HomeBanner />}
           <div
             className={cn(
@@ -169,7 +172,7 @@ export function Layout() {
               isHome ? 'items-start pt-1 pb-8' : 'h-full grid-rows-[minmax(0,1fr)] py-4',
             )}
           >
-            <SiteSideNav className={side} />
+            <SiteSideNav className={navSide} />
             {isHome ? (
               <main className="min-w-0"><Outlet /></main>
             ) : (
