@@ -465,7 +465,9 @@ function HeroCards({ signedIn, contacts, shown, onOpenProperty }: { signedIn: bo
  */
 export function HomeDesktop(props: Props) {
   const { signedIn, contacts, isSearching, searchNode } = props;
-  const { blocks } = useSiteBlocks();
+  const { blocks, data, isError, fetchStatus } = useSiteBlocks();
+  // Tant que la disposition de l'administrateur charge, aucune carte sur la bannière : pas de doublon passager.
+  const layoutReady = data !== undefined || isError || fetchStatus === 'paused';
   const [openProperty, setOpenProperty] = useState<any>(null);
   const p: P = { ...props, onOpenProperty: setOpenProperty };
   const hero = heroOf(blocks, 'home_hero');
@@ -498,7 +500,7 @@ export function HomeDesktop(props: Props) {
               </Link>
             </div>
           </div>
-          <HeroCards signedIn={signedIn} contacts={contacts} shown={t => !placed.has(t)} onOpenProperty={setOpenProperty} />
+          <HeroCards signedIn={signedIn} contacts={contacts} shown={t => layoutReady && !placed.has(t)} onOpenProperty={setOpenProperty} />
         </div>
       </section>
 
