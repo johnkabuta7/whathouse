@@ -1,6 +1,8 @@
 import { ArrowRight, MapPin, Home as HomeIcon, Ruler } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { htmlToText } from '@/lib/html';
+import { ListingContactButtons } from '@/components/ListingContactButtons';
+import { contactPhoneIn } from '@/lib/phone';
 
 const first = (v: any) => (Array.isArray(v) ? v[0] : v) || '';
 
@@ -23,6 +25,7 @@ export function propertyInfo(p: any) {
     price,
     size: size ? `${size} ${first(meta.fave_property_size_prefix)}`.trim() : '',
     description: htmlToText(p?.content?.rendered || p?.excerpt?.rendered),
+    phone: contactPhoneIn(htmlToText(p?.content?.rendered)),
     link: typeof p?.link === 'string' && /^https?:\/\//i.test(p.link) ? p.link : 'https://zwandako.com',
   };
 }
@@ -53,7 +56,12 @@ export function ZwandakoPropertyDialog({ property, onClose }: { property: any | 
                 {info.description || "Le détail de cette annonce est disponible sur Zwandako."}
               </DialogDescription>
             </div>
-            <div className="shrink-0 border-t border-border p-4 flex items-center justify-between gap-3 bg-card">
+            {info.phone && (
+              <div className="shrink-0 border-t border-border px-4 pt-3 bg-card">
+                <ListingContactButtons phone={info.phone} message={`Bonjour, je suis intéressé par votre annonce « ${info.title} » : ${info.link}`} />
+              </div>
+            )}
+            <div className={`shrink-0 p-4 flex items-center justify-between gap-3 bg-card ${info.phone ? '' : 'border-t border-border'}`}>
               <span className="flex items-center gap-2 min-w-0">
                 <span className="h-8 w-8 rounded-full bg-navy text-navy-foreground text-[12px] font-bold flex items-center justify-center shrink-0">{info.author[0]?.toUpperCase()}</span>
                 <span className="text-[13px] text-foreground truncate">{info.author}</span>

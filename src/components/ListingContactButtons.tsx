@@ -1,5 +1,6 @@
 import { MessageCircle, Phone } from 'lucide-react';
 import { waDigits, telNumber } from '@/lib/phone';
+import { useProfile } from '@/hooks/use-data';
 import { cn } from '@/lib/utils';
 
 /** Boutons WhatsApp et Appel vers l'agent d'une annonce ; rien si aucun numéro n'est connu. */
@@ -32,4 +33,10 @@ export function ListingContactButtons({ phone, message, size = 'md', className }
       </a>
     </div>
   );
+}
+
+/** Les mêmes boutons, à partir de l'auteur de l'annonce : son numéro est lu dans son profil. */
+export function OwnerContactButtons({ userId, ...rest }: { userId?: string | null; message?: string; size?: 'sm' | 'md'; className?: string }) {
+  const { data: owner } = useProfile(userId || '');
+  return <ListingContactButtons phone={(owner as any)?.phone} {...rest} />;
 }

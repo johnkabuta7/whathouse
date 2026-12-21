@@ -16,4 +16,5 @@
 - [x] Menu (colonne 3) et colonne 5 avec la liste des groupes visibles sur toutes les pages ; menu lisible sans défiler
 - [x] Demandes en 3 colonnes ; Post immobilier en carrousel
 - [x] Calendrier de rendez-vous ; rapport sur les annonces et demandes prises ; boutons WhatsApp et Appel sur les annonces
-- [ ] Base de données : vérifier la pression, trouver la cause, optimiser ou agrandir (montrer le coût avant tout changement de taille)
+- [ ] Base de données : vérification faite (rapport dans Fichiers) ; passage de Tiny à Mini et ralentissement des actualisations automatiques en attente de l'accord du propriétaire
+- [x] Boutons Appel et WhatsApp vers l'auteur sur toutes les annonces (accueil « En vedette », Business, fenêtre Zwandako)

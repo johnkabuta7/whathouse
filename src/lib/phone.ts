@@ -8,3 +8,9 @@ export function telNumber(phone?: string | null): string {
   const p = String(phone || '').trim();
   return (p.startsWith('+') ? '+' : '') + p.replace(/[^0-9]/g, '');
 }
+
+/** Numéro publié dans le texte d'une annonce (« Contact : +243… »), sinon chaîne vide. */
+export function contactPhoneIn(text?: string | null): string {
+  const m = String(text || '').match(/Contact\s*:\s*(\+?[0-9][0-9 ().-]{6,20}[0-9])/i);
+  return m ? m[1].trim() : '';
+}

@@ -14,6 +14,7 @@ import { useFeaturedProperties, useConseils } from '@/hooks/use-zwandako-content
 import { useIsDesktop } from '@/hooks/use-desktop';
 import { HomeDesktop } from '@/components/home/HomeDesktop';
 import { ZwandakoPropertyDialog } from '@/components/home/ZwandakoPropertyDialog';
+import { ListingContactButtons } from '@/components/ListingContactButtons';
 
 
 function normPhone(p: string): string {
@@ -208,7 +209,14 @@ function useFeaturedListings() {
         .eq('is_featured', true)
         .order('created_at', { ascending: false })
         .limit(24);
-      return data || [];
+      const rows = data || [];
+      // Le numéro de l'auteur de chaque annonce, lu en une seule fois.
+      const ids = Array.from(new Set(rows.map((l: any) => l.user_id).filter(Boolean)));
+      const { data: owners } = ids.length
+        ? await supabase.from('profiles').select('user_id, phone').in('user_id', ids)
+        : { data: [] as any[] };
+      const phones = new Map((owners || []).map((o: any) => [o.user_id, o.phone]));
+      return rows.map((l: any) => ({ ...l, owner_phone: phones.get(l.user_id) || null }));
     },
     staleTime: 60_000,
   });
@@ -218,6 +226,10 @@ type VedetteView = 'list' | 'grid' | 'mosaic';
 
 export function EnVedette() {
   const { data: items, isLoading } = useFeaturedListings();
+  const { user } = useAuth();
+  const contact = (l: any, cls: string) => (l.user_id !== user?.id
+    ? <ListingContactButtons size="sm" phone={l.owner_phone} message={`Bonjour, je suis intéressé par votre annonce « ${l.title} » : ${window.location.origin}/listing/${l.id}`} className={cls} />
+    : null);
   const [view, setView] = useState<VedetteView>(() => {
     try { return (localStorage.getItem('wh_vedette_view') as VedetteView) || 'list'; } catch { return 'list'; }
   });
@@ -260,16 +272,19 @@ export function EnVedette() {
           {items.map((l: any) => {
             const img = (l.images && l.images[0]) || '';
             return (
-              <Link key={l.id} to={`/listing/${l.id}`} className="flex items-center gap-3 p-2 rounded-2xl bg-card border border-border hover:bg-muted/50 transition">
-                <div className="h-20 w-20 rounded-xl overflow-hidden bg-muted shrink-0">
-                  {img && <img src={img} alt={l.title} className="h-full w-full object-cover" loading="lazy" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{l.title}</p>
-                  <p className="text-[11px] text-primary font-bold mt-1">Voir détail →</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{(l.images || []).length} photo(s)</p>
-                </div>
-              </Link>
+              <div key={l.id} className="p-2 rounded-2xl bg-card border border-border">
+                <Link to={`/listing/${l.id}`} className="flex items-center gap-3 rounded-xl hover:bg-muted/50 transition">
+                  <div className="h-20 w-20 rounded-xl overflow-hidden bg-muted shrink-0">
+                    {img && <img src={img} alt={l.title} className="h-full w-full object-cover" loading="lazy" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-foreground line-clamp-2 leading-tight">{l.title}</p>
+                    <p className="text-[11px] text-primary font-bold mt-1">Voir détail →</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{(l.images || []).length} photo(s)</p>
+                  </div>
+                </Link>
+                {contact(l, 'mt-2')}
+              </div>
             );
           })}
         </div>
@@ -280,14 +295,15 @@ export function EnVedette() {
           {items.map((l: any) => {
             const img = (l.images && l.images[0]) || '';
             return (
-              <Link key={l.id} to={`/listing/${l.id}`} className="rounded-2xl overflow-hidden bg-card border border-border">
-                <div className="aspect-square bg-muted">
-                  {img && <img src={img} alt={l.title} className="h-full w-full object-cover" loading="lazy" />}
-                </div>
-                <div className="p-2">
-                  <p className="text-xs font-semibold text-foreground line-clamp-2 leading-tight">{l.title}</p>
-                </div>
-              </Link>
+              <div key={l.id} className="rounded-2xl overflow-hidden bg-card border border-border flex flex-col">
+                <Link to={`/listing/${l.id}`} className="block">
+                  <div className="aspect-square bg-muted">
+                    {img && <img src={img} alt={l.title} className="h-full w-full object-cover" loading="lazy" />}
+                  </div>
+                  <p className="p-2 text-xs font-semibold text-foreground line-clamp-2 leading-tight">{l.title}</p>
+                </Link>
+                {contact(l, 'mt-auto px-2 pb-2 flex-wrap')}
+              </div>
             );
           })}
         </div>

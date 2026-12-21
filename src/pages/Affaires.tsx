@@ -48,6 +48,7 @@ type MatchItem = {
 
 import { MyListingsPanel } from '@/components/profile/MyListingsPanel';
 import { ReportButton, TakeReportDialog, type ReportTarget } from '@/components/TakeReportDialog';
+import { OwnerContactButtons } from '@/components/ListingContactButtons';
 const STORAGE_KEY = 'wh_search_requests';
 const TAKEN_KEY = 'wh_taken_listings';
 
@@ -572,6 +573,9 @@ export default function Affaires() {
                           );
                         })()}
                       </div>
+                      {m.source === 'whathouse' && m.user_id && m.user_id !== user?.id && (
+                        <OwnerContactButtons userId={m.user_id} message={`Bonjour, je suis intéressé par votre annonce « ${m.title} » : ${window.location.origin}/listing/${m.id}`} className="mt-2" />
+                      )}
                     </li>
                   );
                 })}
