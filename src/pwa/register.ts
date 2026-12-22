@@ -26,6 +26,8 @@ export async function registerPWA() {
     const { Workbox } = await import('workbox-window');
     const wb = new Workbox('/sw.js');
     wb.addEventListener('waiting', () => wb.messageSkipWaiting());
+    // Une nouvelle version vient de prendre la main : recharger une fois pour l'afficher tout de suite.
+    wb.addEventListener('controlling', (event) => { if (event.isUpdate) window.location.reload(); });
     await wb.register();
   } catch {}
 }
