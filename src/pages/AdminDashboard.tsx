@@ -15,6 +15,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { BrandLogo } from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
+import OffreImmo from '@/pages/OffreImmo';
 import { HomeLayoutSection } from '@/components/admin/HomeLayoutSection';
 
 type AccountType = 'agent' | 'agent_premium' | 'admin';
@@ -29,6 +30,7 @@ const SECTIONS = [
   { id: 'apercu', label: "Vue d'ensemble", icon: BarChart3 },
   { id: 'utilisateurs', label: 'Utilisateurs', icon: Users },
   { id: 'annonces', label: 'Annonces', icon: FileText },
+  { id: 'offres', label: 'Offres', icon: FileText },
   { id: 'groupes', label: 'Groupes', icon: Layers },
   { id: 'demandes', label: "Demandes d'adhésion", icon: UserPlus },
   { id: 'accueil', label: "Page d'accueil", icon: LayoutTemplate },
@@ -173,6 +175,7 @@ export default function AdminDashboard() {
           </div>
           {section === 'apercu' && <Overview go={go} pending={requests?.length || 0} />}
           {section === 'utilisateurs' && <UsersSection users={users} />}
+          {section === 'offres' && <OffreImmo />}
           {section === 'annonces' && <ListingsSection users={users || []} />}
           {section === 'groupes' && <GroupsSection users={users || []} />}
           {section === 'demandes' && <RequestsSection requests={requests} users={users || []} />}

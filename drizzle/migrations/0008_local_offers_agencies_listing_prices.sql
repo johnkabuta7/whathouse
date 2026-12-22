@@ -1,0 +1,46 @@
+ALTER TABLE public.listings ADD COLUMN price text, ADD COLUMN publication_id uuid;
+CREATE INDEX listings_publication_id_idx ON public.listings(publication_id);
+ALTER TABLE public.profiles ADD COLUMN agency_name text;
+GRANT SELECT (agency_name), UPDATE (agency_name) ON public.profiles TO authenticated;
+CREATE UNIQUE INDEX profiles_agency_name_unique ON public.profiles(lower(btrim(agency_name))) WHERE agency_name IS NOT NULL AND btrim(agency_name) <> '';
+CREATE OR REPLACE FUNCTION public.set_signup_agency() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ SELECT nullif(btrim(raw_user_meta_data->>'agency_name'),'') INTO NEW.agency_name FROM auth.users WHERE id=NEW.user_id;
+ RETURN NEW; END; $$;
+CREATE TRIGGER set_signup_agency BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.set_signup_agency();
+CREATE OR REPLACE FUNCTION public.search_member_directory(_search text) RETURNS TABLE(user_id uuid,first_name text,last_name text,agency_name text,avatar_url text) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Connexion requise'; END IF;
+ IF length(btrim(_search))<2 THEN RETURN; END IF;
+ RETURN QUERY SELECT p.user_id,p.first_name,p.last_name,p.agency_name,p.avatar_url FROM public.profiles p WHERE p.user_id<>auth.uid() AND (concat_ws(' ',p.first_name,p.last_name) ILIKE '%'||btrim(_search)||'%' OR p.agency_name ILIKE '%'||btrim(_search)||'%' OR lower(p.email)=lower(btrim(_search)) OR regexp_replace(p.phone,'[^0-9]','','g')=regexp_replace(_search,'[^0-9]','','g') AND length(regexp_replace(_search,'[^0-9]','','g'))>=7) ORDER BY p.agency_name NULLS LAST,p.first_name,p.user_id LIMIT 50;
+ END; $$;
+REVOKE ALL ON FUNCTION public.search_member_directory(text) FROM public,anon;
+GRANT EXECUTE ON FUNCTION public.search_member_directory(text) TO authenticated,service_role;
+CREATE TABLE public.offers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid NOT NULL,title text NOT NULL,description text NOT NULL,city_id uuid NOT NULL REFERENCES public.cities(id),price text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX offers_user_created_idx ON public.offers(user_id,created_at DESC);
+CREATE INDEX offers_city_idx ON public.offers(city_id);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.offers TO authenticated;
+GRANT ALL ON public.offers TO service_role;
+ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Connected users read offers" ON public.offers FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Authors create offers" ON public.offers FOR INSERT TO authenticated WITH CHECK(user_id=(select auth.uid()));
+CREATE POLICY "Authors admins edit offers" ON public.offers FOR UPDATE TO authenticated USING(user_id=(select auth.uid()) OR (select public.is_app_admin((select auth.uid())))) WITH CHECK(user_id=(select auth.uid()) OR (select public.is_app_admin((select auth.uid()))));
+CREATE POLICY "Authors admins delete offers" ON public.offers FOR DELETE TO authenticated USING(user_id=(select auth.uid()) OR (select public.is_app_admin((select auth.uid()))));
+CREATE TRIGGER offers_updated BEFORE UPDATE ON public.offers FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TABLE public.offer_favorites(user_id uuid NOT NULL,offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(user_id,offer_id));
+CREATE INDEX offer_favorites_offer_idx ON public.offer_favorites(offer_id);
+CREATE TABLE public.offer_takes(user_id uuid NOT NULL,offer_id uuid NOT NULL REFERENCES public.offers(id) ON DELETE CASCADE,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(user_id,offer_id));
+CREATE INDEX offer_takes_offer_idx ON public.offer_takes(offer_id);
+GRANT SELECT,INSERT,DELETE ON public.offer_favorites,public.offer_takes TO authenticated;
+GRANT ALL ON public.offer_favorites,public.offer_takes TO service_role;
+ALTER TABLE public.offer_favorites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.offer_takes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Own favorites read" ON public.offer_favorites FOR SELECT TO authenticated USING(user_id=(select auth.uid()));
+CREATE POLICY "Own favorites create" ON public.offer_favorites FOR INSERT TO authenticated WITH CHECK(user_id=(select auth.uid()));
+CREATE POLICY "Own favorites remove" ON public.offer_favorites FOR DELETE TO authenticated USING(user_id=(select auth.uid()));
+CREATE POLICY "Own takes read" ON public.offer_takes FOR SELECT TO authenticated USING(user_id=(select auth.uid()));
+CREATE POLICY "Own takes create" ON public.offer_takes FOR INSERT TO authenticated WITH CHECK(user_id=(select auth.uid()) AND EXISTS(SELECT 1 FROM public.offers WHERE id=offer_id AND offers.user_id<>(select auth.uid())));
+CREATE POLICY "Own takes remove" ON public.offer_takes FOR DELETE TO authenticated USING(user_id=(select auth.uid()));
+CREATE OR REPLACE FUNCTION public.offer_author_contact(_offer_id uuid) RETURNS TABLE(first_name text,last_name text,phone text,agency_name text) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Connexion requise'; END IF;
+ RETURN QUERY SELECT p.first_name,p.last_name,p.phone,p.agency_name FROM public.offers o JOIN public.profiles p ON p.user_id=o.user_id WHERE o.id=_offer_id; END; $$;
+REVOKE ALL ON FUNCTION public.offer_author_contact(uuid) FROM public,anon;
+GRANT EXECUTE ON FUNCTION public.offer_author_contact(uuid) TO authenticated,service_role;

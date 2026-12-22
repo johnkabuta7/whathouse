@@ -75,7 +75,7 @@ export function useTakeLead() {
       return data;
     },
     onSuccess: () => {
-      toast({ title: 'Demande prise', description: 'Retrouvez-la dans « Mes demandes ».' });
+      toast({ title: 'Offre prise', description: 'Retrouvez-la dans « Mes offres ».' });
       qc.invalidateQueries({ queryKey: ['zwandako_my_leads'] });
       qc.invalidateQueries({ queryKey: ['zwandako_access'] });
       qc.invalidateQueries({ queryKey: ['zwandako_leads'] });

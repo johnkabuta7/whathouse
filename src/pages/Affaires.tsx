@@ -309,7 +309,7 @@ export default function Affaires() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'tableau', label: 'Tableau' },
-    { key: 'demandes', label: 'Demandes' },
+    { key: 'demandes', label: 'Offres' },
     { key: 'matches', label: 'Matches' },
     { key: 'carte', label: 'Carte' },
   ];

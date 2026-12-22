@@ -15,6 +15,7 @@ export default function Login() {
   const [phone, setPhone] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [agencyName, setAgencyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -81,18 +82,20 @@ export default function Login() {
         setIsLoading(false);
         return;
       }
-      if (!firstName.trim() || !lastName.trim() || !email.trim() || password.trim().length < 6) {
+      if (!firstName.trim() || !lastName.trim() || !email.trim() || !agencyName.trim() || password.trim().length < 6) {
         toast({ title: 'Erreur', description: 'Nom, email réel et mot de passe de 6 caractères minimum sont obligatoires', variant: 'destructive' });
         setIsLoading(false);
         return;
       }
-      const result = await signup(phone, firstName, lastName, email, password);
+      const result = await signup(phone, firstName, lastName, email, password, agencyName);
       if (result.ok) {
         toast({ title: 'Compte créé !', description: 'Bienvenue sur WhatHouse' });
         navigate('/', { replace: true });
         return;
       }
-      if (result.reason === 'duplicate') {
+      if (result.reason === 'duplicate_agency') {
+        toast({ title: 'Agence déjà enregistrée', description: 'Choisissez un nom d’agence unique.', variant: 'destructive' });
+      } else if (result.reason === 'duplicate') {
         toast({ title: 'Numéro déjà inscrit', description: 'Un compte existe déjà. Veuillez vous connecter.', variant: 'destructive' });
         setMode('login_phone');
       } else if (result.reason === 'duplicate_email') {
@@ -234,6 +237,7 @@ export default function Login() {
                           <Input value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Dupont" className="rounded-xl" required />
                         </div>
                       </div>
+                      <div><label htmlFor="signup-agency" className="text-xs font-semibold text-foreground mb-1 block">Nom de l’agence *</label><Input id="signup-agency" value={agencyName} onChange={e => setAgencyName(e.target.value)} maxLength={120} required placeholder="Nom unique de votre agence" /></div>
                       <div>
                         <label className="text-xs font-semibold text-foreground mb-1 block">Adresse e-mail *</label>
                         <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.com" className="rounded-xl" autoComplete="email" required />

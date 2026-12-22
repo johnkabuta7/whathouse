@@ -214,7 +214,7 @@ function ProfilLogged() {
               <div className="mt-3 px-1 flex items-start gap-2">
                 <div className="flex-1 min-w-0">
                   <h1 className="text-lg font-bold text-foreground truncate">{fullName}</h1>
-                  {phone && <p className="text-xs text-muted-foreground truncate">{phone}</p>}
+                  {profile?.agency_name && <p className="text-sm text-primary font-semibold">{profile.agency_name}</p>}{phone && <p className="text-xs text-muted-foreground truncate">{phone}</p>}
                   {email && <p className="text-xs text-muted-foreground truncate">{email}</p>}
                   {isAdmin && <span className="text-[10px] bg-primary/15 text-primary px-2 py-0.5 rounded-full font-bold mt-1 inline-block">Admin</span>}
                 </div>

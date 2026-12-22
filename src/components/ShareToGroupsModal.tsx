@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 interface Props {
   open: boolean;
   onClose: () => void;
-  listing: { id: string; title: string; description: string; images: string[] | null; group_id: string };
+  listing: { id: string; title: string; description: string; images: string[] | null; group_id: string; price?: string; city_id?: string | null; publication_id?: string | null };
 }
 
 export function ShareToGroupsModal({ open, onClose, listing }: Props) {
@@ -31,7 +31,7 @@ export function ShareToGroupsModal({ open, onClose, listing }: Props) {
   const zwandakoUrl = (listing as any).zwandako_url
     || ((listing as any).wp_post_id ? `https://zwandako.com/?p=${(listing as any).wp_post_id}` : `${window.location.origin}/listing/${listing.id}`);
   const firstImage = (listing.images && listing.images[0]) || '';
-  const waText = `🏠 ${listing.title}\n\n${(listing.description || '').slice(0, 200)}${(listing.description || '').length > 200 ? '…' : ''}\n\n${firstImage ? firstImage + '\n\n' : ''}👉 Voir sur Zwandako : ${zwandakoUrl}`;
+  const waText = `🏠 ${listing.title}\n\n${(listing.description || '').slice(0, 200)}${(listing.description || '').length > 200 ? '…' : ''}\n\n${firstImage ? firstImage + '\n\n' : ''}👉 Voir l’annonce : ${zwandakoUrl}`;
 
   const openWhatsApp = () => {
     const url = `https://wa.me/?text=${encodeURIComponent(waText)}`;
@@ -60,6 +60,7 @@ export function ShareToGroupsModal({ open, onClose, listing }: Props) {
           title: listing.title,
           description: listing.description,
           images: listing.images || [],
+          price: listing.price, city_id: listing.city_id, publication_id: listing.publication_id || null, sharing: true,
         });
         success++;
       } catch (e) {

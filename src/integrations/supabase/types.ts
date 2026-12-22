@@ -415,6 +415,8 @@ export type Database = {
           id: string
           images: string[] | null
           is_featured: boolean
+          price: string | null
+          publication_id: string | null
           title: string
           updated_at: string
           user_id: string
@@ -431,6 +433,8 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_featured?: boolean
+          price?: string | null
+          publication_id?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -446,6 +450,8 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_featured?: boolean
+          price?: string | null
+          publication_id?: string | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -501,6 +507,102 @@ export type Database = {
         }
         Relationships: []
       }
+      offer_favorites: {
+        Row: {
+          created_at: string
+          offer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          offer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          offer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_favorites_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_takes: {
+        Row: {
+          created_at: string
+          offer_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          offer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          offer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_takes_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offers: {
+        Row: {
+          city_id: string
+          created_at: string
+          description: string
+          id: string
+          price: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          city_id: string
+          created_at?: string
+          description: string
+          id?: string
+          price: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          price?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pending_group_members: {
         Row: {
           created_at: string
@@ -532,6 +634,7 @@ export type Database = {
       profiles: {
         Row: {
           account_type: string
+          agency_name: string | null
           avatar_url: string | null
           background_url: string | null
           created_at: string
@@ -550,6 +653,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_type?: string
+          agency_name?: string | null
           avatar_url?: string | null
           background_url?: string | null
           created_at?: string
@@ -567,6 +671,7 @@ export type Database = {
         }
         Update: {
           account_type?: string
+          agency_name?: string | null
           avatar_url?: string | null
           background_url?: string | null
           created_at?: string
@@ -832,6 +937,25 @@ export type Database = {
       }
       my_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       normalize_phone_tail: { Args: { _phone: string }; Returns: string }
+      offer_author_contact: {
+        Args: { _offer_id: string }
+        Returns: {
+          agency_name: string
+          first_name: string
+          last_name: string
+          phone: string
+        }[]
+      }
+      search_member_directory: {
+        Args: { _search: string }
+        Returns: {
+          agency_name: string
+          avatar_url: string
+          first_name: string
+          last_name: string
+          user_id: string
+        }[]
+      }
       visible_profile_user_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

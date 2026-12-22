@@ -5,6 +5,8 @@ export interface ListingDraft {
   group_name?: string;
   title: string;
   description: string;
+  price?: string;
+  city_id?: string;
   zwandako_url: string;
   image_previews: string[]; // data URLs (base64) so they survive reload
   updated_at: number;

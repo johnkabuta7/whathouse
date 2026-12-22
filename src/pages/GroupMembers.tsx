@@ -5,16 +5,17 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
-import { useGroup, useGroupMembers, useLeaveGroup, useJoinRequests, useRespondJoinRequest, useAddMembersToGroup } from '@/hooks/use-data';
+import { useGroup, useGroupMembers, useLeaveGroup, useJoinRequests, useRespondJoinRequest, useAddMembersToGroup, useIsAppAdmin } from '@/hooks/use-data';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useMemberSearch } from '@/hooks/use-member-search';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function useAllProfiles() {
   return useQuery({
     queryKey: ['all_profiles_members'],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('user_id, first_name, last_name, phone, avatar_url, background_url, account_type, ghost_mode');
+      const { data } = await supabase.from('profiles').select('user_id, first_name, last_name, phone, avatar_url, background_url, account_type, ghost_mode, agency_name');
       return data || [];
     },
   });
@@ -66,7 +67,9 @@ export default function GroupMembers() {
   const importedPhoneSet = new Set((myImported || []).map((r: any) => normP(r.contact_phone)));
   const ghostInvites = (myImported || []).filter((r: any) => r.status === 'pending');
 
-  const isCreator = group?.created_by === user?.id;
+  const { data: isAdmin } = useIsAppAdmin();
+  const isCreator = group?.created_by === user?.id || !!isAdmin;
+  const { data: searched, isError: searchError } = useMemberSearch(search);
   const memberIds = members?.map((m: any) => m.user_id) || [];
   const pendingPhonesInGroup = new Set((pendingMembers || []).map((p: any) => normP(p.phone)));
   const profilePhonesSet = new Set((allProfiles || []).map((p: any) => normP(p.phone || '')).filter(Boolean));
@@ -77,11 +80,11 @@ export default function GroupMembers() {
     .filter((g: any) => !pendingPhonesInGroup.has(normP(g.contact_phone)))
     .filter((g: any) => !search || g.contact_name?.toLowerCase().includes(search.toLowerCase()) || g.contact_phone.includes(search));
 
-  const candidates = (allProfiles || []).filter(p => !memberIds.includes(p.user_id) && p.user_id !== user?.id);
+  const candidates = ((search.trim().length >= 2 ? searched : allProfiles) || []).filter(p => !memberIds.includes(p.user_id) && p.user_id !== user?.id);
   const filtered = candidates
     .filter(p =>
       `${p.first_name} ${p.last_name}`.toLowerCase().includes(search.toLowerCase()) ||
-      (p.phone || '').includes(search)
+      (p.phone || '').includes(search) || (p.agency_name || '').toLowerCase().includes(search.toLowerCase()) || search.trim().length >= 2
     )
     .sort((a, b) => {
       const ap = importedPhoneSet.has(normP(a.phone || '')) ? 0 : 1;
@@ -93,6 +96,7 @@ export default function GroupMembers() {
     if (!id) return;
     leaveGroup.mutate({ groupId: id, userId }, {
       onSuccess: () => toast({ title: 'Membre retiré' }),
+      onError: e => toast({ title: 'Impossible de retirer ce membre', description: e.message, variant: 'destructive' }),
     });
   };
 
@@ -212,7 +216,7 @@ export default function GroupMembers() {
         <h1 className="text-lg font-bold text-foreground flex-1">Membres</h1>
         <span className="text-xs text-muted-foreground">{members?.length || 0} membre{(members?.length || 0) > 1 ? 's' : ''}</span>
         {isCreator && (
-          <button onClick={() => setShowAdd(!showAdd)} className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow">
+          <button aria-label="Ajouter des membres" onClick={() => setShowAdd(!showAdd)} className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow">
             <UserPlus className="h-4 w-4" />
           </button>
         )}
@@ -233,9 +237,9 @@ export default function GroupMembers() {
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un contact..." className="rounded-full text-sm h-9 pl-9" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} aria-label="Rechercher des membres" placeholder="Nom, e-mail, téléphone ou agence…" className="rounded-full text-sm h-9 pl-9" />
           </div>
-          <div className="max-h-60 overflow-y-auto space-y-1">
+          <p className="text-xs text-muted-foreground">Recherche par nom ou agence ; e-mail et téléphone complets.</p>{searchError && <p className="text-xs text-destructive">Recherche indisponible. Réessayez.</p>}<div className="max-h-60 overflow-y-auto space-y-1">
             {ghostRows.map((g: any) => (
               <button key={`ghost-${g.contact_phone}`}
                 onClick={async () => {
@@ -271,7 +275,7 @@ export default function GroupMembers() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{name}</p>
-                    {p.phone && <p className="text-[10px] text-muted-foreground">{p.phone}</p>}
+                    <p className="text-[10px] text-muted-foreground">{p.agency_name || p.phone}</p>
                   </div>
                 </button>
               );
@@ -364,7 +368,7 @@ export default function GroupMembers() {
                   {profile?.phone && <p className="text-[10px] text-muted-foreground">{profile.phone}</p>}
                 </div>
                 {isCreator && !isMe && (
-                  <Button size="sm" variant="ghost" onClick={() => handleRemove(m.user_id)} className="text-destructive">
+                  <Button size="sm" variant="ghost" aria-label={`Retirer ${name}`} onClick={() => { if (confirm(`Retirer ${name} du groupe ?`)) handleRemove(m.user_id); }} className="text-destructive">
                     <UserMinus className="h-4 w-4" />
                   </Button>
                 )}

@@ -3,6 +3,10 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, Users, Maximize2, Share2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { FullscreenGallery } from '@/components/FullscreenGallery';
+import { useAuth } from '@/contexts/AuthContext';
+import { useIsFavorite, useToggleFavorite } from '@/hooks/use-data';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { ListingContactButtons } from '@/components/ListingContactButtons';
 
 /**
@@ -13,6 +17,9 @@ import { ListingContactButtons } from '@/components/ListingContactButtons';
 export default function ListingPreview() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { data: favorite } = useIsFavorite(id || "");
+  const toggleFavorite = useToggleFavorite();
   const [listing, setListing] = useState<any | null>(null);
   const [owner, setOwner] = useState<any | null>(null);
   const [group, setGroup] = useState<any | null>(null);
@@ -27,7 +34,7 @@ export default function ListingPreview() {
       if (!id) { setNotFound(true); setLoading(false); return; }
       const { data, error } = await supabase
         .from('listings')
-        .select('*')
+        .select('*,cities(name)')
         .eq('id', id)
         .maybeSingle();
       if (cancelled) return;
@@ -161,9 +168,11 @@ export default function ListingPreview() {
         </div>
 
         <h1 className="text-lg font-bold text-foreground">{listing.title}</h1>
+        <p className="text-lg font-bold text-primary">{listing.price}</p><p className="text-sm text-muted-foreground">{listing.cities?.name}</p>
         <p className="text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed">{listing.description}</p>
 
         <div className="flex flex-col gap-2 pt-2">
+          {user && <Button variant="outline" disabled={toggleFavorite.isPending} onClick={() => toggleFavorite.mutate({listingId: listing.id, userId: user.id}, {onError: () => toast.error("Impossible de modifier les favoris.")})}>{favorite ? "Retirer des favoris" : "Ajouter aux favoris"}</Button>}
           <ListingContactButtons phone={owner?.phone} message={waMessage} />
           {zwandakoHref && (
             <a href={zwandakoHref} target="_blank" rel="noopener noreferrer"

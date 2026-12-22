@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAllDrafts, deleteDraft } from '@/hooks/use-drafts';
-import { useDeleteListing, useMyFavorites, useMyListings, useUpdateListing, uploadListingImage } from '@/hooks/use-data';
+import { useDeleteListing, useMyFavorites, useMyListings, useUpdateListing, uploadListingImage, useCities } from '@/hooks/use-data';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 
 type SubTab = 'publications' | 'favoris' | 'brouillons';
@@ -29,6 +30,9 @@ export function MyListingsPanel() {
   const [editingListing, setEditingListing] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDesc, setEditDesc] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const { data: cities } = useCities();
   const [editImages, setEditImages] = useState<string[]>([]);
   const [editUploading, setEditUploading] = useState(false);
 
@@ -41,6 +45,8 @@ export function MyListingsPanel() {
     setEditingListing(l.id);
     setEditTitle(l.title);
     setEditDesc(l.description || '');
+    setEditPrice(l.price || '');
+    setEditCity(l.city_id || '');
     setEditImages(Array.isArray(l.images) ? [...l.images] : []);
   };
 
@@ -65,7 +71,7 @@ export function MyListingsPanel() {
 
   const saveEdit = () => {
     if (!editingListing) return;
-    updateListing.mutate({ id: editingListing, title: editTitle, description: editDesc, images: editImages }, {
+    updateListing.mutate({ id: editingListing, title: editTitle, description: editDesc, images: editImages, price: editPrice, city_id: editCity || null }, {
       onSuccess: () => { toast({ title: 'Annonce modifiée !' }); setEditingListing(null); },
       onError: () => toast({ title: 'Erreur', variant: 'destructive' }),
     });
@@ -135,6 +141,8 @@ export function MyListingsPanel() {
                           <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Titre" className="rounded-full text-sm h-9" />
                           <Textarea value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder="Description" className="rounded-xl text-sm resize-y min-h-[200px]" rows={10} />
 
+                          <Input aria-label="Prix de l’annonce" value={editPrice} onChange={e => setEditPrice(e.target.value)} placeholder="Prix" />
+                          <Select value={editCity} onValueChange={setEditCity}><SelectTrigger aria-label="Ville de l’annonce"><SelectValue placeholder="Ville" /></SelectTrigger><SelectContent>{(cities || []).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
                           {/* Photos */}
                           <div className="space-y-2">
                             <p className="text-[11px] font-semibold text-muted-foreground">Photos ({editImages.length})</p>

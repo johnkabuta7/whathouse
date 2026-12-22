@@ -19,6 +19,9 @@ import CreateGroup from "./pages/CreateGroup";
 import Contacts from "./pages/Contacts";
 import Profil from "./pages/Profil";
 import OffreImmo from "./pages/OffreImmo";
+import OfferForm from "./pages/OfferForm";
+import OfferDetail from "./pages/OfferDetail";
+import LegacyOfferDetail from "./pages/LegacyOfferDetail";
 import ContactDetail from "./pages/ContactDetail";
 import Legal from "./pages/Legal";
 import ListingPreview from "./pages/ListingPreview";
@@ -105,6 +108,10 @@ function AppRoutes() {
         <Route path="/affaires" element={<ProtectedRoute><Affaires /></ProtectedRoute>} />
         <Route path="/tableau-de-bord" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/offre-immo" element={<OffreImmo />} />
+        <Route path="/offers/zwandako/:id" element={<ProtectedRoute><LegacyOfferDetail /></ProtectedRoute>} />
+        <Route path="/offers/new" element={<ProtectedRoute><OfferForm /></ProtectedRoute>} />
+        <Route path="/offers/:id/edit" element={<ProtectedRoute><OfferForm /></ProtectedRoute>} />
+        <Route path="/offers/:id" element={<ProtectedRoute><OfferDetail /></ProtectedRoute>} />
         <Route path="/profil" element={<Profil />} />
         <Route path="/contact/:userId" element={<ContactDetail />} />
         <Route path="/legal/:page" element={<Legal />} />

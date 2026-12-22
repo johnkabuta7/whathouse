@@ -57,6 +57,20 @@
       "when": 1797962004360,
       "tag": "0007_home_navigation_and_footer_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797962473908,
+      "tag": "0008_local_offers_agencies_listing_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797962730272,
+      "tag": "0009_validate_local_publications",
+      "breakpoints": true
     }
   ]
 }

@@ -65,7 +65,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   });
   const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => {
     const s = localStorage.getItem('themeStyle') as ThemeStyle | null;
-    return s === 'mocha' || s === 'nature' ? s : 'classic';
+    return s === 'classic' || s === 'nature' || s === 'mocha' ? s : 'mocha';
   });
   const colorHex = STYLE_COLORS[themeStyle];
 

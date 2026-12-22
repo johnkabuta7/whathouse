@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { validateListing, publicationError } from '@/lib/publication';
 
 // ========== ADMIN ==========
 export function useIsAppAdmin() {
@@ -120,6 +121,7 @@ export function useMyGroups() {
   const { user } = useAuth();
   return useQuery({
     queryKey: ['my_groups', user?.id],
+    staleTime: 0,
     queryFn: async () => {
       if (!user) return [];
       const { data, error } = await (supabase as any).rpc('list_discoverable_groups');
@@ -210,7 +212,7 @@ export function useCreateGroup() {
       // DB trigger auto-adds the creator; upsert here is idempotent belt-and-suspenders.
       await supabase
         .from('group_members')
-        .upsert({ group_id: data.id, user_id: group.created_by }, { onConflict: 'group_id,user_id' });
+        .upsert({ group_id: data.id, user_id: group.created_by }, { onConflict: 'group_id,user_id', ignoreDuplicates: true });
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my_groups'] }),
@@ -486,7 +488,7 @@ export function useMyListings() {
       const seen = new Map<string, any>();
       const groupCounts = new Map<string, number>();
       for (const l of data) {
-        const key = l.wp_post_id ? `wp_${l.wp_post_id}` : `sig_${l.title}_${(l.description || '').slice(0, 80)}_${new Date(l.created_at).toISOString().slice(0, 16)}`;
+        const key = l.publication_id ? `local_${l.publication_id}` : l.wp_post_id ? `wp_${l.wp_post_id}` : `sig_${l.title}_${(l.description || '').slice(0, 80)}_${new Date(l.created_at).toISOString().slice(0, 16)}`;
         groupCounts.set(key, (groupCounts.get(key) || 0) + 1);
         if (!seen.has(key)) seen.set(key, l);
       }
@@ -498,7 +500,7 @@ export function useMyListings() {
         ((l2 as any[]) || []).forEach((r: any) => likeCounts.set(r.listing_id, r.count));
       }
       return unique.map(l => {
-        const key = l.wp_post_id ? `wp_${l.wp_post_id}` : `sig_${l.title}_${(l.description || '').slice(0, 80)}_${new Date(l.created_at).toISOString().slice(0, 16)}`;
+        const key = l.publication_id ? `local_${l.publication_id}` : l.wp_post_id ? `wp_${l.wp_post_id}` : `sig_${l.title}_${(l.description || '').slice(0, 80)}_${new Date(l.created_at).toISOString().slice(0, 16)}`;
         return {
           ...l,
           like_count: likeCounts.get(l.id) || 0,
@@ -510,94 +512,41 @@ export function useMyListings() {
   });
 }
 
+export type ListingInput = { group_id: string; user_id: string; title: string; description: string; images: string[]; price?: string; city_id?: string | null; zwandako_url?: string; publication_id?: string | null; sharing?: boolean };
+
 export function useCreateListing() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (listing: { group_id: string; user_id: string; title: string; description: string; images: string[]; zwandako_url?: string }) => {
-      if (!listing.description.trim()) throw new Error('La description est obligatoire pour publier sur Zwandako.');
-      if (!listing.images?.length) throw new Error('Ajoutez au moins une image pour publier sur Zwandako.');
-      let wpPostId: number | null = null;
-      let wpMediaIds: number[] | null = null;
-      let zwandakoUrl = listing.zwandako_url || null;
-      const { data: publishData, error: publishError } = await supabase.functions.invoke('wp-proxy', {
-        body: {
-          action: 'publish_listing',
-          payload: {
-            title: listing.title,
-            content: listing.description,
-            image_urls: listing.images || [],
-          },
-        },
-      });
-      if (publishError || !publishData?.ok || publishData?.wp_sync_failed || !publishData?.wp_post_id) {
-        throw new Error(publishData?.error || publishError?.message || 'Publication Zwandako impossible. Réessayez.');
-      }
-      if (publishData?.link) zwandakoUrl = publishData.link;
-      wpPostId = publishData?.wp_post_id || null;
-      wpMediaIds = publishData?.media_ids || [];
-      const { data, error } = await supabase.from('listings').insert({ ...listing, zwandako_url: zwandakoUrl, wp_post_id: wpPostId, wp_media_ids: wpMediaIds } as any).select().single();
-      if (error) throw error;
-      return { ...data, zwandako_url: zwandakoUrl, wp_post_id: wpPostId, wp_media_ids: wpMediaIds, wp_sync_failed: !wpPostId };
+    mutationFn: async (listing: ListingInput) => {
+      const { sharing, ...values } = listing;
+      if (!sharing || listing.publication_id) validateListing(listing);
+      const publication_id = sharing ? listing.publication_id || null : crypto.randomUUID();
+      const { data, error } = await supabase.from('listings').insert({ ...values, publication_id }).select().single();
+      if (error) throw new Error(publicationError(error));
+      return data;
     },
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['listings', data.group_id] });
-      qc.invalidateQueries({ queryKey: ['my_listings'] });
+    onSuccess: () => {
+      for (const key of ['listings', 'my_listings', 'my_groups', 'home_whathouse', 'featured_listings']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
 
-// Publishes ONCE on Zwandako, then duplicates the listing locally in every selected group.
+// One atomic local write: every selected group receives the same publication reference.
 export function useCreateMultiGroupListing() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      group_ids: string[];
-      user_id: string;
-      title: string;
-      description: string;
-      images: string[];
-      zwandako_url?: string;
-      city_id?: string | null;
-    }) => {
-      if (!input.description.trim()) throw new Error('La description est obligatoire.');
-      if (!input.images?.length) throw new Error('Ajoutez au moins une image.');
-      if (!input.group_ids.length) throw new Error('Sélectionnez au moins un groupe.');
-
-      const { data: publishData, error: publishError } = await supabase.functions.invoke('wp-proxy', {
-        body: { action: 'publish_listing', payload: { title: input.title, content: input.description, image_urls: input.images } },
-      });
-      if (publishError || !publishData?.ok || publishData?.wp_sync_failed || !publishData?.wp_post_id) {
-        throw new Error(publishData?.error || publishError?.message || 'Publication Zwandako impossible. Vos textes et photos restent ici.');
-      }
-      const wpPostId = publishData.wp_post_id || null;
-      const wpMediaIds = publishData.media_ids || [];
-      const zwandakoUrl = publishData.link || null;
-
-      const rows = input.group_ids.map(gid => ({
-        group_id: gid,
-        user_id: input.user_id,
-        title: input.title,
-        description: input.description,
-        images: input.images,
-        city_id: input.city_id || null,
-        zwandako_url: zwandakoUrl,
-        wp_post_id: wpPostId,
-        wp_media_ids: wpMediaIds,
-      }));
-      const { error: insertErr } = await supabase.from('listings').insert(rows as any);
-      if (insertErr) throw insertErr;
-
-      return {
-        zwandako_url: zwandakoUrl as string | null,
-        wp_post_id: wpPostId as number | null,
-        groups_count: input.group_ids.length,
-        wp_sync_failed: false,
-      };
+    mutationFn: async (input: Omit<ListingInput, 'group_id'> & { group_ids: string[] }) => {
+      validateListing(input);
+      const groups = Array.from(new Set(input.group_ids));
+      if (!groups.length) throw new Error('Sélectionnez au moins un groupe.');
+      const { group_ids, sharing, ...values } = input;
+      const publication_id = input.publication_id || crypto.randomUUID();
+      const { data, error } = await supabase.from('listings').upsert(groups.map(group_id => ({ ...values, group_id, publication_id })), { onConflict: 'publication_id,group_id', ignoreDuplicates: true }).select('id,group_id');
+      if (error) throw new Error(publicationError(error));
+      return { groups_count: groups.length, ids: data.map(r => r.id) };
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my_listings'] });
-      qc.invalidateQueries({ queryKey: ['listings'] });
-      qc.invalidateQueries({ queryKey: ['my_groups'] });
+      for (const key of ['listings', 'my_listings', 'my_groups', 'home_whathouse', 'featured_listings']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -605,14 +554,18 @@ export function useCreateMultiGroupListing() {
 export function useUpdateListing() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string; title?: string; description?: string; images?: string[]; zwandako_url?: string }) => {
-      const { data, error } = await supabase.from('listings').update(updates).eq('id', id).select().single();
+    mutationFn: async ({ id, ...updates }: { id: string; title?: string; description?: string; images?: string[]; zwandako_url?: string; price?: string; city_id?: string | null }) => {
+      const { data: source, error: readError } = await supabase.from('listings').select('id,publication_id,user_id').eq('id', id).single();
+      if (readError) throw readError;
+      let query = supabase.from('listings').update(updates).eq('user_id', source.user_id);
+      query = source.publication_id ? query.eq('publication_id', source.publication_id) : query.eq('id', id);
+      const { data, error } = await query.select();
       if (error) throw error;
+      if (!data?.length) throw new Error('Annonce non modifiée. Vérifiez vos droits.');
       return data;
     },
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ['listings', data.group_id] });
-      qc.invalidateQueries({ queryKey: ['my_listings'] });
+    onSuccess: () => {
+      for (const key of ['listings', 'my_listings', 'home_whathouse', 'featured_listings', 'my_favorites']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -621,12 +574,15 @@ export function useDeleteListing() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('listings').delete().eq('id', id);
+      const { data: source, error: readError } = await supabase.from('listings').select('id,publication_id,user_id').eq('id', id).single();
+      if (readError) throw readError;
+      let query = supabase.from('listings').delete().eq('user_id', source.user_id);
+      query = source.publication_id ? query.eq('publication_id', source.publication_id) : query.eq('id', id);
+      const { error } = await query;
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['listings'] });
-      qc.invalidateQueries({ queryKey: ['my_listings'] });
+      for (const key of ['listings', 'my_listings', 'home_whathouse', 'featured_listings', 'my_favorites']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -690,6 +646,7 @@ export function useIsFavorite(listingId: string) {
   const { user } = useAuth();
   return useQuery({
     queryKey: ['is_favorite', listingId, user?.id],
+    staleTime: 0,
     queryFn: async () => {
       if (!user) return false;
       const { data } = await supabase.from('listing_favorites').select('id').eq('listing_id', listingId).eq('user_id', user.id).maybeSingle();
@@ -705,10 +662,12 @@ export function useToggleFavorite() {
     mutationFn: async ({ listingId, userId }: { listingId: string; userId: string }) => {
       const { data: existing } = await supabase.from('listing_favorites').select('id').eq('listing_id', listingId).eq('user_id', userId).maybeSingle();
       if (existing) {
-        await supabase.from('listing_favorites').delete().eq('id', existing.id);
+        const { error } = await supabase.from('listing_favorites').delete().eq('id', existing.id);
+        if (error) throw error;
         return { favorited: false };
       } else {
-        await supabase.from('listing_favorites').insert({ listing_id: listingId, user_id: userId });
+        const { error } = await supabase.from('listing_favorites').insert({ listing_id: listingId, user_id: userId });
+        if (error) throw error;
         return { favorited: true };
       }
     },
@@ -725,7 +684,7 @@ export function useProfile(userId: string) {
     queryKey: ['profile', userId],
     queryFn: async () => {
       if (!userId) return null;
-      const { data, error } = await supabase.from('profiles').select('id, user_id, first_name, last_name, phone, avatar_url, background_url, wp_user_id, account_type, ghost_mode, created_at, updated_at, stars, show_stars').eq('user_id', userId).maybeSingle();
+      const { data, error } = await supabase.from('profiles').select('id, user_id, first_name, last_name, phone, avatar_url, background_url, wp_user_id, account_type, ghost_mode, created_at, updated_at, stars, show_stars, agency_name').eq('user_id', userId).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -736,8 +695,8 @@ export function useProfile(userId: string) {
 export function useUpdateProfile() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ userId, ...updates }: { userId: string; first_name?: string; last_name?: string; phone?: string; email?: string; avatar_url?: string; background_url?: string; ghost_mode?: boolean }) => {
-      const { data, error } = await supabase.from('profiles').update(updates).eq('user_id', userId).select().single();
+    mutationFn: async ({ userId, ...updates }: { userId: string; first_name?: string; last_name?: string; phone?: string; email?: string; avatar_url?: string; background_url?: string; ghost_mode?: boolean; agency_name?: string | null }) => {
+      const { data, error } = await supabase.from('profiles').update(updates).eq('user_id', userId).select('user_id').single();
       if (error) throw error;
       return data;
     },

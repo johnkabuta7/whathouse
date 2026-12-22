@@ -1,3 +1,4 @@
+import { WhathouseListings } from '@/components/home/WhathouseListings';
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Users, Search, Phone, MessageSquare, Bell, Download, MoreVertical, UserPlus, Settings, Share2, X, PenSquare, MapPin, Zap, RefreshCw } from 'lucide-react';
@@ -728,6 +729,8 @@ export default function Index() {
 
       {/* Slider banner - full width */}
       {!isSearching && <SliderBanner />}
+
+      {!isSearching && <WhathouseListings />}
 
       {/* Featured properties from Zwandako */}
       {!isSearching && <FeaturedProperties />}

@@ -4,10 +4,10 @@ import { cn } from '@/lib/utils';
 
 const navItems = [
   { label: 'Accueil', icon: Home, href: '/' },
-  { label: 'Tableau', icon: LayoutDashboard, href: '/tableau-de-bord' },
   { label: 'Business', icon: Briefcase, href: '/affaires' },
-  { label: 'Répertoire', icon: Users, href: '/contacts' },
+  { label: 'Groupes', icon: Users, href: '/contacts' },
   { label: 'Offre Immo', icon: Building2, href: '/offre-immo' },
+  { label: 'Tableau de bord', icon: LayoutDashboard, href: '/tableau-de-bord' },
   { label: 'Profil', icon: User, href: '/profil' },
 ];
 
@@ -35,7 +35,7 @@ export function BottomNav() {
               <Link
                 key={item.href}
                 to={item.href}
-                aria-label={item.label}
+                aria-label={item.href === '/tableau-de-bord' ? 'Tableau de bord' : item.label}
                 className={cn(
                   'flex flex-col items-center justify-center gap-0.5 rounded-full transition-all',
                   isActive
@@ -44,8 +44,8 @@ export function BottomNav() {
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                <span className="text-[10px] font-semibold leading-none">
-                  {item.label}
+                <span className="text-[9px] font-semibold leading-tight text-center max-w-[52px]">
+                  {item.href === '/tableau-de-bord' ? 'Tableau de bord' : item.label}
                 </span>
               </Link>
             );

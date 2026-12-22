@@ -68,7 +68,7 @@ const SECTIONS = [
   { id: 'apercu', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'annonces', label: 'Mes annonces', icon: FileText },
   { id: 'groupes', label: 'Mes groupes', icon: Users },
-  { id: 'demandes', label: 'Mes demandes', icon: Building2 },
+  { id: 'demandes', label: 'Mes offres', icon: Building2 },
   { id: 'rdv', label: 'Rendez-vous', icon: CalendarDays },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'statistiques', label: 'Statistiques', icon: BarChart3 },

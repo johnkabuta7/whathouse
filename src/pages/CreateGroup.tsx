@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCreateGroup, uploadListingImage } from '@/hooks/use-data';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useMemberSearch } from '@/hooks/use-member-search';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 function normPhone(p: string): string {
@@ -143,11 +144,12 @@ export default function CreateGroup() {
     setSelectedMembers(p => p.includes(userId) ? p.filter(id => id !== userId) : [...p, userId]);
   };
 
+  const { data: searched, isError: searchError } = useMemberSearch(memberSearch);
   const q = memberSearch.trim().toLowerCase();
-  const filteredProfiles = (repertoire || []).filter(p =>
+  const filteredProfiles = (q.length >= 2 ? [...(searched || []), ...(repertoire || []).filter((p:any) => p.__ghost)] : repertoire || []).filter(p =>
     !q ||
     `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) ||
-    (p.phone || '').replace(/\s+/g, '').includes(q.replace(/\s+/g, ''))
+    (p.phone || '').replace(/\s+/g, '').includes(q.replace(/\s+/g, '')) || q.length >= 2 && !p.__ghost
   );
 
   const handleCreate = async () => {
@@ -251,13 +253,15 @@ export default function CreateGroup() {
             </div>
           )}
           <div className="px-4 py-2 flex gap-2">
-            <Input value={memberSearch} onChange={e => setMemberSearch(e.target.value)} placeholder="Rechercher un contact..." className="rounded-full text-sm h-9 flex-1" />
+            <Input value={memberSearch} onChange={e => setMemberSearch(e.target.value)} aria-label="Rechercher des membres" placeholder="Nom, e-mail, téléphone ou agence…" className="rounded-full text-sm h-9 flex-1" />
             <Button onClick={importFromPhonebook} disabled={importing} size="sm" variant="outline" className="rounded-full h-9 px-3 shrink-0" title="Importer depuis le répertoire">
               {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}
             </Button>
           </div>
 
           <div className="px-4">
+            <p className="text-xs text-muted-foreground">Recherche par nom ou agence ; e-mail et téléphone complets.</p>
+            {searchError && <p className="text-sm text-destructive">Recherche indisponible. Réessayez.</p>}
             {filteredProfiles?.map((p: any) => {
               const pName = `${p.first_name} ${p.last_name}`.trim() || 'Utilisateur';
               const selected = selectedMembers.includes(p.user_id);
@@ -272,7 +276,7 @@ export default function CreateGroup() {
                     <p className="text-sm font-medium text-foreground truncate">{pName}</p>
                     {isGhost ? (
                       <p className="text-[10px] text-amber-600">Fantôme · En attente d'inscription</p>
-                    ) : p.phone && <p className="text-[10px] text-muted-foreground">{p.phone}</p>}
+                    ) : <p className="text-[10px] text-muted-foreground">{p.agency_name || p.phone}</p>}
                   </div>
                 </button>
               );

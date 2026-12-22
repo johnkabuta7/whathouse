@@ -13,6 +13,7 @@ import { ACTION_BLOCKS } from '@/hooks/use-site-blocks';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ZwandakoPropertyDialog, propertyInfo } from '@/components/home/ZwandakoPropertyDialog';
 import { htmlToText } from '@/lib/html';
+import { WhathouseListings } from './WhathouseListings';
 import { cn } from '@/lib/utils';
 
 export type HomeProps = {
@@ -481,7 +482,7 @@ export function HomeDesktop(props: HomeProps) {
           {searchNode}
         </section>
       ) : (
-        <Column blocks={main} wide p={p} />
+        <><WhathouseListings /><Column blocks={main} wide p={p} /></>
       )}
       <ZwandakoPropertyDialog property={openProperty} onClose={() => setOpenProperty(null)} />
     </div>

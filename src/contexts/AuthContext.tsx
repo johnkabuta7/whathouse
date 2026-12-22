@@ -9,6 +9,7 @@ interface Profile {
   last_name: string;
   phone: string | null;
   email?: string | null;
+  agency_name?: string | null;
   avatar_url: string | null;
 }
 
@@ -18,7 +19,7 @@ interface AuthUser {
   profile: Profile | null;
 }
 
-type SignupResult = { ok: boolean; reason?: 'duplicate' | 'duplicate_email' | 'unknown' };
+type SignupResult = { ok: boolean; reason?: 'duplicate' | 'duplicate_email' | 'duplicate_agency' | 'unknown' };
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -26,7 +27,7 @@ interface AuthContextType {
   loginWithPhone: (phone: string, password?: string) => Promise<boolean>;
   loginWithEmail: (email: string, password: string) => Promise<boolean>;
   verifyOtp: (phone: string, otp: string) => Promise<boolean>;
-  signup: (phone: string, firstName: string, lastName: string, email?: string, password?: string) => Promise<SignupResult>;
+  signup: (phone: string, firstName: string, lastName: string, email?: string, password?: string, agencyName?: string) => Promise<SignupResult>;
   updateEmail: (newEmail: string) => Promise<boolean>;
   updatePassword: (newPassword: string) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -59,7 +60,7 @@ function isSyntheticEmail(email: string) {
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('id, user_id, first_name, last_name, phone, avatar_url, background_url, wp_user_id, account_type, ghost_mode, created_at, updated_at')
+    .select('id, user_id, first_name, last_name, phone, avatar_url, background_url, wp_user_id, account_type, ghost_mode, created_at, updated_at, agency_name')
     .eq('user_id', userId)
     .single();
   if (!data) return null;
@@ -228,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loginWithPhone(phone, _otp);
   };
 
-  const signup = async (phone: string, firstName: string, lastName: string, userEmail?: string, userPassword?: string): Promise<SignupResult> => {
+  const signup = async (phone: string, firstName: string, lastName: string, userEmail?: string, userPassword?: string, agencyName?: string): Promise<SignupResult> => {
     // Pre-check: does a profile already exist for this normalized phone?
     const normalized = normalizePhone(phone);
     if (!normalized) return { ok: false, reason: 'unknown' };
@@ -247,7 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: mirrorData, error: mirrorError } = await supabase.functions.invoke('wp-proxy', {
       body: {
         action: 'signup_mirror',
-        payload: { email: realEmail, password: realPassword, phone: normalized, first_name: firstName, last_name: lastName },
+        payload: { email: realEmail, password: realPassword, phone: normalized, first_name: firstName, last_name: lastName, agency_name: agencyName?.trim() },
       },
     });
     if (mirrorError || !mirrorData?.ok) {
@@ -256,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!body && (mirrorError as any)?.context?.json) {
         try { body = await (mirrorError as any).context.json(); } catch { body = null; }
       }
+      if (body?.reason === 'duplicate_agency') return { ok: false, reason: 'duplicate_agency' };
       if (body?.reason === 'duplicate_email') return { ok: false, reason: 'duplicate_email' };
       if (body?.reason === 'duplicate_phone' || body?.error === 'duplicate') return { ok: false, reason: 'duplicate' };
       return { ok: false, reason: 'unknown' };

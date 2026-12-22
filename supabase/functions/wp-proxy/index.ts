@@ -633,8 +633,9 @@ Deno.serve(async (req) => {
       const password = (payload?.password || "").trim();
       const firstName = (payload?.first_name || "").trim();
       const lastName = (payload?.last_name || "").trim();
+      const agencyName = String(payload?.agency_name || "").trim();
       const phone = normalizePhone(payload?.phone || "");
-      if (!isValidEmail(email) || password.length < 6 || !firstName || !lastName || !phone) {
+      if (!isValidEmail(email) || password.length < 6 || !firstName || !lastName || !phone || !agencyName || agencyName.length > 120) {
         return jsonResponse({ ok: false, error: "invalid signup payload", reason: "invalid" }, 400);
       }
 
@@ -648,14 +649,18 @@ Deno.serve(async (req) => {
         return jsonResponse({ ok: false, error: "duplicate", reason: "duplicate_email" }, 409);
       }
 
+      const { data: agencyOwner } = await supabase.from("profiles").select("user_id").ilike("agency_name", agencyName.replace(/[\%_]/g, "\\$&")).limit(1).maybeSingle();
+      if (agencyOwner) return jsonResponse({ ok: false, reason: "duplicate_agency" }, 409);
+
       const { data: created, error: createError } = await supabase.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
-        user_metadata: { first_name: firstName, last_name: lastName, phone },
+        user_metadata: { first_name: firstName, last_name: lastName, phone, agency_name: agencyName },
       });
       if (createError || !created?.user) {
         const msg = createError?.message || "unknown";
+        if (/profiles_agency_name_unique/i.test(msg)) return jsonResponse({ ok: false, reason: "duplicate_agency" }, 409);
         const dup = /already|registered|exists/i.test(msg);
         console.error("signup createUser failed:", msg);
         return jsonResponse({ ok: false, error: dup ? "duplicate" : "create_failed", reason: dup ? "duplicate_email" : "unknown", details: msg }, dup ? 409 : 500);

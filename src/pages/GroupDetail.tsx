@@ -11,140 +11,11 @@ import { useToast } from '@/hooks/use-toast';
 import { useDraft, deleteDraft, fileToDataUrl, dataUrlToFile } from '@/hooks/use-drafts';
 import { usePlayTestSound } from '@/hooks/use-notifications';
 import { ShareToGroupsModal } from '@/components/ShareToGroupsModal';
+import { ListingComposer } from '@/components/ListingComposer';
 import { ListingContactButtons } from '@/components/ListingContactButtons';
 
-function PublishForm({ groupId, userId, onDone }: { groupId: string; userId: string; onDone: () => void }) {
-  const { draft, setDraft } = useDraft(groupId);
-  const [title, setTitle] = useState(draft?.title || '');
-  const [description, setDescription] = useState(draft?.description || '');
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>(draft?.image_previews || []);
-  const [isLoading, setIsLoading] = useState(false);
-  const createListing = useCreateListing();
-  const { toast } = useToast();
-  const playSuccessSound = usePlayTestSound();
-
-  // Hydrate File objects from existing draft data URLs once at mount
-  useEffect(() => {
-    if (draft?.image_previews?.length && files.length === 0) {
-      Promise.all(draft.image_previews.map((d, i) => dataUrlToFile(d, `draft-${i}.jpg`)))
-        .then(setFiles)
-        .catch(() => {/* ignore */});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Auto-save draft on every change (debounced via microtask)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (!title.trim() && !description.trim() && previews.length === 0) {
-        setDraft(null);
-        return;
-      }
-      setDraft({ title, description, zwandako_url: '', image_previews: previews });
-    }, 300);
-    return () => clearTimeout(t);
-  }, [title, description, previews, setDraft]);
-
-  const addFiles = useCallback(async (newFiles: File[]) => {
-    const imgs = newFiles.filter(f => f.type.startsWith('image/'));
-    setFiles(p => [...p, ...imgs]);
-    const dataUrls = await Promise.all(imgs.map(fileToDataUrl));
-    setPreviews(p => [...p, ...dataUrls]);
-  }, []);
-
-  const removeFile = (i: number) => {
-    setFiles(p => p.filter((_, idx) => idx !== i));
-    setPreviews(p => p.filter((_, idx) => idx !== i));
-  };
-
-  const handlePaste = useCallback((e: React.ClipboardEvent) => {
-    const items = Array.from(e.clipboardData.items);
-    const imgs = items.filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean) as File[];
-    if (imgs.length) addFiles(imgs);
-    const txt = items.find(i => i.type === 'text/plain');
-    if (txt) txt.getAsString(t => { if (t.trim()) setDescription(p => p ? p + '\n' + t : t); });
-  }, [addFiles]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
-    if (previews.length === 0) {
-      toast({ title: 'Image obligatoire', description: 'Ajoutez au moins une image avant de publier.', variant: 'destructive' });
-      return;
-    }
-    setIsLoading(true);
-    try {
-      // Make sure we have File objects for every preview (older drafts)
-      let actualFiles = files;
-      if (actualFiles.length !== previews.length) {
-        actualFiles = await Promise.all(previews.map((d, i) => dataUrlToFile(d, `draft-${i}.jpg`)));
-      }
-      // Parallel uploads — much faster than sequential
-      const urls = await Promise.all(actualFiles.map(f => uploadListingImage(f, userId)));
-      createListing.mutate(
-        { group_id: groupId, user_id: userId, title: title.trim(), description: description.trim(), images: urls },
-        {
-          onSuccess: (result: any) => {
-            toast({
-              title: 'Annonce publiée !',
-              description: result?.zwandako_url ? 'Visible aussi sur zwandako.com' : 'Publication Zwandako confirmée.',
-            });
-            try { playSuccessSound(); } catch { /* sound is best-effort */ }
-            deleteDraft(groupId);
-            setTitle(''); setDescription(''); setFiles([]); setPreviews([]);
-            setDraft(null);
-            onDone();
-            setIsLoading(false);
-          },
-          onError: (err: any) => {
-            const msg = err?.message || err?.context?.error || 'Publication échouée';
-            toast({ title: 'Erreur de publication', description: String(msg).slice(0, 200), variant: 'destructive' });
-            setIsLoading(false);
-          },
-        }
-      );
-    } catch (err: any) {
-      toast({ title: 'Erreur upload', description: err?.message || 'Impossible de téléverser les images', variant: 'destructive' });
-      setIsLoading(false);
-    }
-  };
-
-  const handleSaveDraft = () => {
-    setDraft({ title, description, zwandako_url: '', image_previews: previews });
-    toast({ title: 'Brouillon enregistré', description: 'Retrouvez-le dans l\'onglet Brouillons.' });
-    onDone();
-  };
-
-  return (
-    <form onSubmit={handleSubmit} onPaste={handlePaste} className="p-3 bg-card border-t border-border space-y-2">
-      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Titre de l'annonce *" className="rounded-full text-sm h-9" required />
-      <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Description complète *" className="rounded-xl text-sm resize-none" rows={2} required />
-      <div className="flex gap-2 items-center">
-        <label className="cursor-pointer shrink-0">
-          <input type="file" accept="image/*" multiple onChange={e => addFiles(Array.from(e.target.files || []))} className="hidden" />
-          <div className="h-9 w-9 rounded-full bg-primary/20 flex items-center justify-center text-primary"><ImagePlus className="h-4 w-4" /></div>
-        </label>
-        {previews.length > 0 && (
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar flex-1">
-            {previews.map((p, i) => (
-              <div key={i} className="relative h-12 w-12 rounded-lg overflow-hidden shrink-0">
-                <img src={p} className="h-full w-full object-cover" />
-                <button type="button" onClick={() => removeFile(i)} className="absolute top-0 right-0 bg-foreground/70 text-background rounded-full p-0.5"><X className="h-2.5 w-2.5" /></button>
-              </div>
-            ))}
-          </div>
-        )}
-        <button type="button" onClick={handleSaveDraft} title="Enregistrer en brouillon"
-          className="h-9 w-9 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-          <SaveIcon className="h-4 w-4" />
-        </button>
-        <Button type="submit" size="sm" className="rounded-full shrink-0 bg-primary text-primary-foreground" disabled={isLoading || !title.trim() || !description.trim() || previews.length === 0}>
-          {isLoading ? <div className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" /> : <Send className="h-4 w-4" />}
-        </Button>
-      </div>
-    </form>
-  );
+function PublishForm({ groupId, onDone }: { groupId: string; userId: string; onDone: () => void }) {
+  return <ListingComposer groupId={groupId} onDone={onDone} onCancel={onDone} />;
 }
 
 function ListingCard({ listing, userId }: { listing: any; userId: string }) {
@@ -205,7 +76,7 @@ function ListingCard({ listing, userId }: { listing: any; userId: string }) {
   };
 
   const images: string[] = listing.images || [];
-  const zwandakoHref = listing.zwandako_url || (listing.wp_post_id ? `https://zwandako.com/?p=${listing.wp_post_id}` : `https://zwandako.com/?s=${encodeURIComponent(listing.title || '')}`);
+  const zwandakoHref = listing.zwandako_url || (listing.wp_post_id ? `https://zwandako.com/?p=${listing.wp_post_id}` : `${window.location.origin}/listing/${listing.id}`);
 
   const agentName = `${ownerProfile?.first_name || ''} ${ownerProfile?.last_name || ''}`.trim() || 'Agent';
   const agentInitials = agentName.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'A';
@@ -254,6 +125,7 @@ function ListingCard({ listing, userId }: { listing: any; userId: string }) {
         <Link to={`/listing/${listing.id}`} className="block">
           <h3 className="text-sm font-bold text-foreground hover:underline">{listing.title}</h3>
         </Link>
+        {listing.price && <p className="text-sm font-bold text-primary mt-1">{listing.price}</p>}
         <p className="text-xs text-muted-foreground leading-relaxed mt-1">
           {isLong && !expanded ? desc.slice(0, 120) + '...' : desc}
         </p>
@@ -293,7 +165,7 @@ function ListingCard({ listing, userId }: { listing: any; userId: string }) {
           title: listing.title,
           description: listing.description,
           images: listing.images,
-          group_id: listing.group_id,
+          group_id: listing.group_id, price: listing.price, city_id: listing.city_id, publication_id: listing.publication_id,
         }}
       />
     </div>
@@ -362,7 +234,7 @@ function GridListingCard({ listing }: { listing: any }) {
   const { toast } = useToast();
   const agentName = `${ownerProfile?.first_name || ''} ${ownerProfile?.last_name || ''}`.trim() || 'Agent';
   const agentInitials = agentName.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || 'A';
-  const zwandakoHref = listing.zwandako_url || (listing.wp_post_id ? `https://zwandako.com/?p=${listing.wp_post_id}` : `https://zwandako.com/?s=${encodeURIComponent(listing.title || '')}`);
+  const zwandakoHref = listing.zwandako_url || (listing.wp_post_id ? `https://zwandako.com/?p=${listing.wp_post_id}` : `${window.location.origin}/listing/${listing.id}`);
 
   const handleTake = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();

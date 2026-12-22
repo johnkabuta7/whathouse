@@ -20,6 +20,7 @@ export function ProfileEditForm({ onDone }: { onDone?: () => void }) {
   const [firstName, setFirstName] = useState(user?.profile?.first_name || '');
   const [lastName, setLastName] = useState(user?.profile?.last_name || '');
   const [phone, setPhone] = useState(user?.profile?.phone || '');
+  const [agency, setAgency] = useState('');
   const [email, setEmail] = useState(user?.email && !user.email.startsWith('phone_') ? user.email : '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -28,6 +29,7 @@ export function ProfileEditForm({ onDone }: { onDone?: () => void }) {
     setFirstName(profile?.first_name || user?.profile?.first_name || '');
     setLastName(profile?.last_name || user?.profile?.last_name || '');
     setPhone(profile?.phone || user?.profile?.phone || '');
+    setAgency(profile?.agency_name || '');
     setEmail((profile as any)?.email || user?.email || '');
   }, [profile, user?.email, user?.profile]);
 
@@ -43,10 +45,10 @@ export function ProfileEditForm({ onDone }: { onDone?: () => void }) {
       if (!ok) { toast({ title: 'Mot de passe non modifié', variant: 'destructive' }); return; }
     }
     updateProfile.mutate(
-      { userId: user.id, first_name: firstName, last_name: lastName, phone, email },
+      { userId: user.id, first_name: firstName, last_name: lastName, phone, email, agency_name: agency.trim() || null },
       {
         onSuccess: () => { toast({ title: 'Profil mis à jour !' }); setPassword(''); onDone?.(); },
-        onError: () => toast({ title: 'Erreur', variant: 'destructive' }),
+        onError: (e: any) => toast({ title: 'Profil non enregistré', description: e.code === '23505' ? 'Ce nom d’agence est déjà utilisé.' : 'Vérifiez votre connexion puis réessayez.', variant: 'destructive' }),
       }
     );
   };
@@ -57,6 +59,7 @@ export function ProfileEditForm({ onDone }: { onDone?: () => void }) {
             <Input value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="Prénom" className="rounded-full text-sm h-9" />
             <Input value={lastName} onChange={e => setLastName(e.target.value)} placeholder="Nom" className="rounded-full text-sm h-9" />
           </div>
+          <Input aria-label="Nom de l’agence" value={agency} onChange={e => setAgency(e.target.value)} placeholder="Nom unique de l’agence" maxLength={120} />
           <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="Téléphone (+33...)" className="rounded-full text-sm h-9" />
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

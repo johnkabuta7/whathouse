@@ -20,3 +20,8 @@
 - [x] Boutons Appel et WhatsApp vers l'auteur sur toutes les annonces (accueil « En vedette », Business, fenêtre Zwandako)
 
 - [x] Menu bleu pleine hauteur ; colonnes 3 et 6 configurables ; boutons de contact masqués sur les cartes d’accueil
+
+- [x] Document : publications locales fiables, formulaire commun avec ville/prix/photos, annonces WhatHouse avant Zwandako
+- [x] Document : offres locales sans photos, publication, détail après prise, favoris persistants et gestion personnelle
+- [x] Document : agence unique à l’inscription, recherche des membres et gestion par les responsables
+- [x] Document : Mocha par défaut et navigation mobile harmonisée
