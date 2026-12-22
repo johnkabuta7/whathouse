@@ -50,6 +50,13 @@
       "when": 1797774281518,
       "tag": "0006_appointments_and_take_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797962004360,
+      "tag": "0007_home_navigation_and_footer_columns",
+      "breakpoints": true
     }
   ]
 }

@@ -18,3 +18,5 @@
 - [x] Calendrier de rendez-vous ; rapport sur les annonces et demandes prises ; boutons WhatsApp et Appel sur les annonces
 - [ ] Base de données : vérification faite (rapport dans Fichiers) ; passage de Tiny à Mini et ralentissement des actualisations automatiques en attente de l'accord du propriétaire
 - [x] Boutons Appel et WhatsApp vers l'auteur sur toutes les annonces (accueil « En vedette », Business, fenêtre Zwandako)
+
+- [x] Menu bleu pleine hauteur ; colonnes 3 et 6 configurables ; boutons de contact masqués sur les cartes d’accueil

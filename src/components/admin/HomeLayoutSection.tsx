@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeftRight, ArrowUp, ImagePlus, Loader2, Plus, Save, Trash2, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Save, Trash2, Undo2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { uploadBannerImage } from '@/hooks/use-data';
 import {
-  ACTION_BLOCKS, BLOCK_TYPES, DEFAULT_BLOCKS, blocksOf, useAllSiteBlocks, useDeleteSiteBlock, useSaveSiteBlock,
+  ACTION_BLOCKS, BLOCK_TYPES, COLUMN_ZONES, DEFAULT_BLOCKS, blocksOf, useAllSiteBlocks, useDeleteSiteBlock, useSaveSiteBlock,
   type BlockType, type SiteBlock, type Zone,
 } from '@/hooks/use-site-blocks';
 import { toast } from '@/hooks/use-toast';
@@ -125,9 +125,9 @@ function GroupPicker({ selected, onChange }: { selected: string[]; onChange: (id
   );
 }
 
-function BlockRow({ b, index, count, otherLabel, onMove, onSwitchColumn }: {
-  b: SiteBlock; index: number; count: number; otherLabel: string;
-  onMove: (dir: -1 | 1) => void; onSwitchColumn: () => void;
+function BlockRow({ b, index, count, onMove, onSwitchColumn }: {
+  b: SiteBlock; index: number; count: number;
+  onMove: (dir: -1 | 1) => void; onSwitchColumn: (zone: Zone) => void;
 }) {
   const save = useSaveSiteBlock();
   const del = useDeleteSiteBlock();
@@ -157,7 +157,10 @@ function BlockRow({ b, index, count, otherLabel, onMove, onSwitchColumn }: {
         </label>
         <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label="Monter" title="Monter" className={icon}><ArrowUp className="h-4 w-4" /></button>
         <button type="button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label="Descendre" title="Descendre" className={icon}><ArrowDown className="h-4 w-4" /></button>
-        <button type="button" onClick={onSwitchColumn} aria-label={`Déplacer vers ${otherLabel}`} title={`Déplacer vers ${otherLabel}`} className={icon}><ArrowLeftRight className="h-4 w-4" /></button>
+        <Select value={b.zone} onValueChange={v => onSwitchColumn(v as Zone)}>
+          <SelectTrigger aria-label={`Colonne de ${meta?.label || b.type}`} className="w-28 h-8 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>{COLUMN_ZONES.map(c => <SelectItem key={c.zone} value={c.zone}>{c.label}</SelectItem>)}</SelectContent>
+        </Select>
         <button
           type="button" aria-label="Supprimer l'élément" title="Supprimer"
           onClick={() => { if (confirm(`Supprimer « ${meta?.label || b.type} » de l'accueil ?`)) del.mutate(b.id, { onSuccess: () => toast({ title: 'Élément supprimé' }), onError: fail }); }}
@@ -221,8 +224,8 @@ function BlockRow({ b, index, count, otherLabel, onMove, onSwitchColumn }: {
 }
 
 /* ---------- Une colonne ---------- */
-function ColumnEditor({ zone, heading, hint, otherZone, otherLabel, blocks, otherCount }: {
-  zone: Zone; heading: string; hint: string; otherZone: Zone; otherLabel: string; blocks: SiteBlock[]; otherCount: number;
+function ColumnEditor({ zone, heading, hint, blocks, allBlocks }: {
+  zone: Zone; heading: string; hint: string; blocks: SiteBlock[]; allBlocks: SiteBlock[];
 }) {
   const save = useSaveSiteBlock();
   const [type, setType] = useState<BlockType>('image');
@@ -256,9 +259,9 @@ function ColumnEditor({ zone, heading, hint, otherZone, otherLabel, blocks, othe
           <ul className="divide-y divide-border">
             {blocks.map((b, i) => (
               <BlockRow
-                key={b.id} b={b} index={i} count={blocks.length} otherLabel={otherLabel}
+                key={b.id} b={b} index={i} count={blocks.length}
                 onMove={dir => move(i, dir)}
-                onSwitchColumn={() => save.mutate({ id: b.id, zone: otherZone, sort_order: otherCount }, { onSuccess: () => toast({ title: `Déplacé vers ${otherLabel}` }), onError: fail })}
+                onSwitchColumn={target => save.mutate({ id: b.id, zone: target, sort_order: blocksOf(allBlocks, target).reduce((m, x) => Math.max(m, x.sort_order + 1), 0) }, { onSuccess: () => toast({ title: `Déplacé vers ${COLUMN_ZONES.find(c => c.zone === target)?.label}` }), onError: fail })}
               />
             ))}
           </ul>
@@ -282,23 +285,20 @@ function ColumnEditor({ zone, heading, hint, otherZone, otherLabel, blocks, othe
   );
 }
 
-/** Administration : bannières et contenu des colonnes 4 et 5 de l'accueil (la colonne 3 est le menu). */
+/** Administration : bannières et contenu des colonnes 3 à 6 de l'accueil. */
 export function HomeLayoutSection() {
   const { data, isLoading, isError } = useAllSiteBlocks();
   if (isError) return <p className="text-sm text-destructive">La disposition de l'accueil n'a pas pu être chargée. Vérifiez votre connexion puis réessayez.</p>;
   if (isLoading || !data) return <div className="py-10 text-center"><Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /></div>;
-  const col3 = blocksOf(data, 'home_col3');
-  const col4 = blocksOf(data, 'home_col4');
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground max-w-3xl">
         Cochez ce qui doit s'afficher sur l'accueil (grand écran), changez l'ordre avec les flèches et déplacez un élément d'une colonne à l'autre.
-        La colonne 1 est la barre du haut, la colonne 2 la bannière et la colonne 3 le menu de navigation.
+        La colonne 1 est la barre du haut, la colonne 2 la bannière. La colonne 3 conserve le menu et peut accueillir d’autres éléments. La colonne 6 est un bandeau horizontal en bas.
         Les images du slider se gèrent dans « Slider d'accueil ».
       </p>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <ColumnEditor zone="home_col3" heading="Colonne 4" hint="Grande colonne du milieu, entre le menu et la colonne de droite." otherZone="home_col4" otherLabel="Colonne 5" blocks={col3} otherCount={col4.reduce((m, b) => Math.max(m, b.sort_order + 1), 0)} />
-        <ColumnEditor zone="home_col4" heading="Colonne 5" hint="Colonne étroite de droite, toujours visible pendant le défilement." otherZone="home_col3" otherLabel="Colonne 4" blocks={col4} otherCount={col3.reduce((m, b) => Math.max(m, b.sort_order + 1), 0)} />
+        {COLUMN_ZONES.map(c => <ColumnEditor key={c.zone} zone={c.zone} heading={c.label} hint={c.hint} blocks={blocksOf(data, c.zone)} allBlocks={data} />)}
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
         <HeroEditor

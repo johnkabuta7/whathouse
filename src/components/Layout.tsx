@@ -17,6 +17,7 @@ import { useIsDesktop } from '@/hooks/use-desktop';
 import { SiteSideNav } from '@/components/shell/SiteSideNav';
 import { SiteAside } from '@/components/shell/SiteAside';
 import { HomeBanner } from '@/components/home/HomeBanner';
+import { HomeExtraColumn } from '@/components/home/HomeExtraColumn';
 import { cn } from '@/lib/utils';
 
 const SWIPE_ROUTES = ['/', '/affaires', '/contacts', '/offre-immo', '/profil'];
@@ -157,7 +158,7 @@ export function Layout() {
     const isHome = pathname === '/';
     const side = isHome ? 'sticky top-4 self-start max-h-[calc(100cqh-2rem)]' : 'self-start max-h-full';
     // Écran peu haut : sous la bannière, le menu tient dans la hauteur restante, sans défiler.
-    const navSide = isHome ? `${side} short:max-h-[calc(100cqh-200px-1.25rem)]` : side;
+    const navSide = isHome ? `${side} h-[calc(100cqh-2rem)] short:h-[calc(100cqh-200px-1.25rem)] short:max-h-[calc(100cqh-200px-1.25rem)]` : 'self-start h-full max-h-full';
     return (
       <div className="wh-desktop-blue h-[100dvh] bg-background flex flex-col overflow-hidden">
         <InstallBanner />
@@ -195,6 +196,7 @@ export function Layout() {
             )}
             <SiteAside className={side} />
           </div>
+          {isHome && <HomeExtraColumn zone="home_footer" />}
         </div>
       </div>
     );
@@ -236,6 +238,7 @@ export function Layout() {
                 }}
               >
                 <Page />
+                {i === 0 && <HomeExtraColumn zone="home_footer" />}
               </div>
             ))}
           </div>

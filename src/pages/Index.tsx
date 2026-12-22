@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Users, Search, Phone, MessageSquare, Bell, Download, MoreVertical, UserPlus, Settings, Share2, X, PenSquare, MapPin, Zap, RefreshCw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
@@ -227,7 +227,8 @@ type VedetteView = 'list' | 'grid' | 'mosaic';
 export function EnVedette() {
   const { data: items, isLoading } = useFeaturedListings();
   const { user } = useAuth();
-  const contact = (l: any, cls: string) => (l.user_id !== user?.id
+  const { pathname } = useLocation();
+  const contact = (l: any, cls: string) => (pathname !== '/' && l.user_id !== user?.id
     ? <ListingContactButtons size="sm" phone={l.owner_phone} message={`Bonjour, je suis intéressé par votre annonce « ${l.title} » : ${window.location.origin}/listing/${l.id}`} className={cls} />
     : null);
   const [view, setView] = useState<VedetteView>(() => {

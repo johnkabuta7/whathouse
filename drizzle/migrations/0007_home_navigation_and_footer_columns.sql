@@ -1,0 +1,2 @@
+ALTER TABLE public.site_blocks DROP CONSTRAINT site_blocks_zone_check;
+ALTER TABLE public.site_blocks ADD CONSTRAINT site_blocks_zone_check CHECK (zone IN ('home_hero','dashboard_hero','home_col3','home_col4','home_nav','home_footer'));

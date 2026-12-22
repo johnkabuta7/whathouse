@@ -5,6 +5,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useIsAppAdmin } from '@/hooks/use-data';
 import { cn } from '@/lib/utils';
+import { HomeExtraColumn } from '@/components/home/HomeExtraColumn';
 
 type Item = { label: string; icon: any; path: string; section?: string; also?: string[] };
 
@@ -26,7 +27,7 @@ const SPACE: Item[] = [
 // Écran peu haut : les titres de rubrique deviennent de simples traits de séparation.
 const heading = 'shrink-0 px-4 pt-1.5 pb-0.5 text-[10px] uppercase tracking-wider text-navy-foreground/50 short:h-px short:p-0 short:my-1 short:mx-3 short:overflow-hidden short:bg-navy-foreground/15 short:text-transparent short:first:hidden';
 // Les lignes se resserrent sur un écran peu haut : tout le menu se lit sans défiler.
-const item = 'h-10 shrink min-h-[24px] flex items-center gap-3 px-4 rounded-lg text-[14px] xl:text-[15px] transition-colors';
+const item = 'h-10 short:h-7 shrink min-h-[24px] flex items-center gap-3 px-4 rounded-lg text-[14px] xl:text-[15px] transition-colors';
 
 /** Colonne 3 : le menu du site et celui de l'espace personnel réunis, visible sur toutes les pages. */
 export function SiteSideNav({ className }: { className?: string }) {
@@ -62,6 +63,7 @@ export function SiteSideNav({ className }: { className?: string }) {
       aria-label="Menu principal"
       className={cn('flex flex-col gap-px overflow-y-auto no-scrollbar rounded-2xl bg-navy text-navy-foreground shadow-md p-2 pb-3', className)}
     >
+      <div className="flex flex-col gap-px shrink-0">
       <p className={heading}>Navigation</p>
       {MAIN.map(row)}
       <p className={heading}>Mon espace</p>
@@ -72,6 +74,8 @@ export function SiteSideNav({ className }: { className?: string }) {
           {row({ label: 'Administration', icon: ShieldCheck, path: '/admin/dashboard' })}
         </>
       )}
+      </div>
+      <div className="min-h-0 overflow-y-auto no-scrollbar"><HomeExtraColumn zone="home_nav" /></div>
     </nav>
   );
 }

@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 /** `home_col3` = grande colonne du milieu (Colonne 4 à l'écran), `home_col4` = colonne de droite (Colonne 5). La Colonne 3 est le menu. */
-export type Zone = 'home_hero' | 'dashboard_hero' | 'home_col3' | 'home_col4';
+export type Zone = 'home_hero' | 'dashboard_hero' | 'home_col3' | 'home_col4' | 'home_nav' | 'home_footer';
+
+export const COLUMN_ZONES: { zone: Zone; label: string; hint: string }[] = [
+  { zone: 'home_nav', label: 'Colonne 3', hint: 'Éléments sous le menu de navigation. Le menu reste toujours présent.' },
+  { zone: 'home_col3', label: 'Colonne 4', hint: 'Grande colonne du milieu.' },
+  { zone: 'home_col4', label: 'Colonne 5', hint: 'Colonne de droite, avec les groupes.' },
+  { zone: 'home_footer', label: 'Colonne 6', hint: 'Bandeau horizontal en bas de l’accueil, sur tous les écrans.' },
+];
 export type BlockType =
   | 'hero' | 'zwandako' | 'vedette' | 'conseils' | 'groupes_actifs' | 'contacts'
   | 'slider' | 'groupes_choisis' | 'image' | 'annonce'
